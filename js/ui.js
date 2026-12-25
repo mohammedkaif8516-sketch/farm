@@ -2157,12 +2157,21 @@
       if (kind === "modal" && s.expectModal && s.expectModal === value) this._completeCurrentTutTask();
     },
 
+    // TUTORIAL_PAUSE_DAY_TIMERS
+    isTutorialActive: function () {
+      return !!(els.tutBanner && !els.tutBanner.classList.contains("hidden"));
+    },
+
     showTutorial: function (stepIdx) {
       if (!els.tutBanner) return;
       this._clearTutHighlights();
       var steps = this._tutorialSteps;
       var idx = Math.max(0, Math.min(steps.length - 1, stepIdx || 0));
       var st = DF.State.get();
+      if (typeof this._tutPrevPaused !== "boolean") {
+        this._tutPrevPaused = !!st.paused;
+      }
+      st.paused = true;
       if (!st.tutorial) st.tutorial = { step: 0, dismissed: false };
       st.tutorial.step = idx;
       st.tutorial.dismissed = false;
@@ -2190,8 +2199,14 @@
     hideTutorial: function (dismiss) {
       this._clearTutHighlights();
       if (els.tutBanner) els.tutBanner.classList.add("hidden");
+      var st = DF.State.get();
+      if (typeof this._tutPrevPaused === "boolean") {
+        st.paused = this._tutPrevPaused;
+        this._tutPrevPaused = null;
+      } else {
+        st.paused = false;
+      }
       if (dismiss) {
-        var st = DF.State.get();
         if (!st.tutorial) st.tutorial = { step: 0, dismissed: true };
         st.tutorial.dismissed = true;
         DF.State.saveToStorage();

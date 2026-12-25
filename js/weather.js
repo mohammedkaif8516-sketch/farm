@@ -12,6 +12,8 @@
       // PHASE10_DAY_WEATHER_FINANCE
       var st = DF.State.get();
       if (st.paused) return;
+      // TUTORIAL_PAUSE_DAY_TIMERS
+      if (DF.UI && DF.UI.isTutorialActive && DF.UI.isTutorialActive()) return;
       var prevMin = Math.floor(st.time.minutes);
       st.time.minutes += dt * 8;
       if (st.time.minutes >= 1440) {
