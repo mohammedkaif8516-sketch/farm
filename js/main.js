@@ -72,7 +72,8 @@
       var animalSel = { type: "animal", id: animal.id, data: animal };
       DF.State.setSelection(animalSel);
       DF.UI.showInspector(animalSel);
-      DF.Audio.playClick(580);
+      // PHASE17_AUDIO
+      DF.Audio.playAnimal(animal.species);
       return;
     }
 
@@ -280,6 +281,22 @@
       }
     });
 
+    // PHASE20_POLISH_BALANCE
+    window.addEventListener("blur", function () {
+      keysDown = {};
+    });
+
+    // FULLSCREEN_TOGGLE
+    window.addEventListener("keydown", function (e) {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT")) {
+        return;
+      }
+      if (e.key && e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        if (DF.UI && DF.UI.toggleFullscreen) DF.UI.toggleFullscreen();
+      }
+    });
+
     // ANCHOR: main_input_bindings
   }
 
@@ -431,6 +448,8 @@
       DF.Economy.init();
       DF.Crops.init();
       DF.Animals.init();
+      // PHASE18_SAVE_TUTORIAL: Restore saved farm if present
+      DF.State.loadFromStorage();
       DF.Renderer.init(canvas);
       DF.UI.init();
 
@@ -444,6 +463,28 @@
 
       bindInputEvents();
       startLoop();
+      // PHASE18_SAVE_TUTORIAL: Auto-save & onboarding guide
+      window.setInterval(function () {
+        if (!document.hidden && !DF.State.get().paused) {
+          DF.State.saveToStorage();
+        }
+      }, 30000);
+      window.addEventListener("beforeunload", function () {
+        DF.State.saveToStorage();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) DF.State.saveToStorage();
+      });
+      var tut = DF.State.get().tutorial;
+      if (tut && !tut.dismissed && DF.UI && DF.UI.showTutorial) {
+        DF.UI.showTutorial(tut.step || 0);
+      }
+      // PWA_OFFLINE_SUPPORT: Register Service Worker for offline play
+      if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.protocol === "http:")) {
+        navigator.serviceWorker.register("./sw.js").catch(function () {
+          // Ignore registration errors in restricted contexts
+        });
+      }
       // ANCHOR: main_init_done
     },
 
@@ -476,7 +517,8 @@
       var st = DF.State.get();
       var res = DF.Crops.applyToolToPlot(plot, st.activeTool, st.selectedSeed);
       if (res.ok) {
-        DF.Audio.playClick(res.harvested ? 640 : 480);
+        // PHASE17_AUDIO
+        DF.Audio.playTool(st.activeTool, res.harvested);
         DF.UI.refreshHUD();
         if (res.harvested) {
           DF.UI.showToast("Harvested " + res.qty + " " + res.grade + " " + res.name + (res.rotated ? " (Rotation Bonus!)" : "!"));

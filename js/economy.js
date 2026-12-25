@@ -24,6 +24,8 @@
       var stE = DF.State.get();
       stE.economy.money += amount;
       if (stE.finance) stE.finance.todayIncome += amount;
+      // PHASE17_AUDIO
+      if (DF.Audio && DF.Audio.playCoin) DF.Audio.playCoin();
       DF.State.markDirty();
       if (DF.UI) {
         DF.UI.refreshHUD();
@@ -611,6 +613,109 @@
           this.addMoney(chs[i].reward);
           DF.State.markDirty();
           return { ok: true, title: chs[i].title, reward: chs[i].reward };
+        }
+      }
+      return { ok: false };
+    },
+
+    // PHASE16_DOG_EVENTS_FAIRS
+    getFairScore: function () {
+      var st = DF.State.get();
+      var score = 0;
+      // Livestock & care (up to 40 pts)
+      score += Math.min(40, st.animals.length * 4);
+      // Crops & orchard (up to 30 pts)
+      var plantedOrch = 0;
+      var trees = (st.orchard && st.orchard.trees) || [];
+      for (var t = 0; t < trees.length; t++) if (trees[t].cropId) plantedOrch++;
+      score += Math.min(30, plantedOrch * 4 + this.getHarvestSummary().count * 2);
+      // Artisan goods & upgrades (up to 30 pts)
+      var u = st.upgrades || {};
+      var uN = 0;
+      var uk = Object.keys(u);
+      for (var i = 0; i < uk.length; i++) if (u[uk[i]]) uN++;
+      score += Math.min(30, this.getCraftedSummary().count * 6 + uN * 6 + (st.apiary && st.apiary.built ? 8 : 0));
+      return Math.min(100, score);
+    },
+
+    enterSeasonalFair: function () {
+      var st = DF.State.get();
+      var cfg = DF.Data.FAIR_CONFIG;
+      var season = DF.Weather.getSeasonName();
+      var key = st.time.year + "_" + season;
+      if (st.time.day !== cfg.fairDay) {
+        return { ok: false, reason: "The fair is held on Day " + cfg.fairDay + " of each season." };
+      }
+      if (st.fairs.entered[key]) {
+        return { ok: false, reason: "You already entered this season's fair!" };
+      }
+      var score = this.getFairScore();
+      var tier = score >= cfg.prizes.first.minScore ? cfg.prizes.first : score >= cfg.prizes.second.minScore ? cfg.prizes.second : cfg.prizes.third;
+      st.fairs.entered[key] = tier.label;
+      if (tier === cfg.prizes.first) st.fairs.ribbons = (st.fairs.ribbons || 0) + 1;
+      this.addMoney(tier.reward);
+      DF.State.markDirty();
+      return { ok: true, score: score, label: tier.label, reward: tier.reward, fairName: cfg.names[season] || "Seasonal Fair" };
+    },
+
+    // PHASE19_JOURNAL_ACHIEVEMENTS
+    isAchievementReady: function (achId) {
+      var st = DF.State.get();
+      if (achId === "first_harvest") {
+        return this.getHarvestSummary().count > 0 || (st.finance && st.finance.todayIncome > 0);
+      }
+      if (achId === "flock_keeper") {
+        return DF.Animals.getPoultryCount() >= 6;
+      }
+      if (achId === "winter_ready") {
+        return (st.inventory.hayBales || 0) >= 4;
+      }
+      if (achId === "artisan_dairy") {
+        return this.getCraftedSummary().count > 0;
+      }
+      if (achId === "keeper_of_bees") {
+        return !!(st.apiary && st.apiary.built && st.apiary.hives >= 2);
+      }
+      if (achId === "road_to_market") {
+        return !!(st.stable && st.stable.built && st.stable.cartHitched);
+      }
+      if (achId === "living_valley") {
+        var b = 0;
+        if (st.pond && st.pond.shelterBuilt) b++;
+        if (st.sheepPen && st.sheepPen.built) b++;
+        if (st.stable && st.stable.built) b++;
+        if (st.hutch && st.hutch.built) b++;
+        if (st.apiary && st.apiary.built) b++;
+        return b >= 3;
+      }
+      if (achId === "prosperous") {
+        return st.economy.money >= 800;
+      }
+      if (achId === "fair_winner") {
+        return !!(st.fairs && st.fairs.ribbons > 0);
+      }
+      if (achId === "restored_farm") {
+        var u = st.upgrades || {};
+        var uN = 0;
+        var uk = Object.keys(u);
+        for (var i = 0; i < uk.length; i++) if (u[uk[i]]) uN++;
+        return !!u.farmhouseRepaired && uN >= 4;
+      }
+      return false;
+    },
+
+    claimAchievement: function (achId) {
+      var st = DF.State.get();
+      if (!st.achievements) st.achievements = { claimed: {} };
+      if (st.achievements.claimed[achId]) return { ok: false };
+      if (!this.isAchievementReady(achId)) return { ok: false };
+      var list = DF.Data.ACHIEVEMENTS || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].id === achId) {
+          st.achievements.claimed[achId] = true;
+          this.addMoney(list[i].reward);
+          DF.State.markDirty();
+          return { ok: true, title: list[i].title, reward: list[i].reward };
         }
       }
       return { ok: false };

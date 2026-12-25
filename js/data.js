@@ -802,6 +802,43 @@
         note: "Your grandparents' farm stands prouder than ever — a thriving home for generations to come.",
         reward: 150
       }
+    ],
+
+    // PHASE16_DOG_EVENTS_FAIRS
+    DOG_PATROL: {
+      xMin: 860,
+      xMax: 1420,
+      yMin: 505,
+      yMax: 710
+    },
+
+    FAIR_CONFIG: {
+      fairDay: 7,
+      names: {
+        Spring: "Spring Blossom Fair",
+        Summer: "Summer Harvest Fair",
+        Autumn: "Autumn Grand Fair",
+        Winter: "Winter Hearth Fair"
+      },
+      prizes: {
+        first: { minScore: 75, reward: 120, label: "1st Place — Blue Ribbon!" },
+        second: { minScore: 45, reward: 65, label: "2nd Place — Red Ribbon!" },
+        third: { minScore: 0, reward: 25, label: "Participation Ribbon" }
+      }
+    },
+
+    // PHASE19_JOURNAL_ACHIEVEMENTS
+    ACHIEVEMENTS: [
+      { id: "first_harvest", title: "First Harvest", desc: "Harvest any field crop or orchard fruit.", reward: 25 },
+      { id: "flock_keeper", title: "Flock Keeper", desc: "Keep 6 or more poultry in the Hen Coop.", reward: 35 },
+      { id: "winter_ready", title: "Winter Ready", desc: "Stack at least 4 Hay Bales by the Dairy Barn.", reward: 35 },
+      { id: "artisan_dairy", title: "Artisan Dairy", desc: "Craft Butter, Cow Cheese, Goat Cheese, or Baked Goods.", reward: 40 },
+      { id: "keeper_of_bees", title: "Keeper of Bees", desc: "Build the Apiary and expand to 2+ beehives.", reward: 45 },
+      { id: "road_to_market", title: "Road to Market", desc: "Build the Horse Stable and hitch Chestnut's market cart.", reward: 50 },
+      { id: "living_valley", title: "Living Valley", desc: "Build at least 3 new animal habitats on the farm.", reward: 65 },
+      { id: "prosperous", title: "Prosperous Homestead", desc: "Hold 800 or more Coins in your farm balance.", reward: 60 },
+      { id: "fair_winner", title: "Blue Ribbon Farm", desc: "Win a 1st Place Blue Ribbon at any Seasonal Fair.", reward: 80 },
+      { id: "restored_farm", title: "Dawnfield Restored", desc: "Restore the Farmhouse and own 4+ Farm Upgrades.", reward: 100 }
     ]
 
     // ANCHOR: data_extra

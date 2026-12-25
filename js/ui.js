@@ -190,6 +190,199 @@
         });
       }
 
+      // PHASE18_SAVE_TUTORIAL
+      els.btnOpenSave = document.getElementById("btn-open-save");
+      els.saveModal = document.getElementById("save-modal");
+      els.btnCloseSave = document.getElementById("btn-close-save");
+      els.btnSaveNow = document.getElementById("btn-save-now");
+      els.btnExportDownload = document.getElementById("btn-export-download");
+      els.btnExportCopy = document.getElementById("btn-export-copy");
+      els.btnImportJson = document.getElementById("btn-import-json");
+      els.btnResetFarm = document.getElementById("btn-reset-farm");
+      els.saveJsonBox = document.getElementById("save-json-box");
+      els.btnOpenTut = document.getElementById("btn-open-tutorial");
+      els.tutBanner = document.getElementById("tutorial-banner");
+      els.tutTitle = document.getElementById("tut-title");
+      els.tutStepLabel = document.getElementById("tut-step-label");
+      els.tutBody = document.getElementById("tut-body");
+      els.btnTutClose = document.getElementById("btn-tut-close");
+      els.btnTutFocus = document.getElementById("btn-tut-focus");
+      els.btnTutPrev = document.getElementById("btn-tut-prev");
+      els.btnTutNext = document.getElementById("btn-tut-next");
+
+      if (els.btnOpenSave) {
+        els.btnOpenSave.addEventListener("click", function () {
+          DF.Audio.playClick(520);
+          DF.UI.openSaveModal();
+        });
+      }
+      if (els.btnCloseSave) {
+        els.btnCloseSave.addEventListener("click", function () {
+          DF.Audio.playClick(420);
+          DF.UI.closeSaveModal();
+        });
+      }
+      if (els.btnSaveNow) {
+        els.btnSaveNow.addEventListener("click", function () {
+          DF.State.saveToStorage();
+          if (els.saveJsonBox) els.saveJsonBox.value = DF.State.exportSaveJSON();
+          DF.Audio.playClick(620);
+          DF.UI.showToast("Farm saved to browser storage!");
+        });
+      }
+      if (els.btnExportDownload) {
+        els.btnExportDownload.addEventListener("click", function () {
+          var json = DF.State.exportSaveJSON();
+          var blob = new Blob([json], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = "dawnfield-farm-save.json";
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          DF.Audio.playClick(580);
+          DF.UI.showToast("Downloaded dawnfield-farm-save.json");
+        });
+      }
+      if (els.btnExportCopy) {
+        els.btnExportCopy.addEventListener("click", function () {
+          var json = DF.State.exportSaveJSON();
+          if (els.saveJsonBox) { els.saveJsonBox.value = json; els.saveJsonBox.select(); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(json);
+          }
+          DF.Audio.playClick(560);
+          DF.UI.showToast("Save JSON copied!");
+        });
+      }
+      if (els.btnImportJson) {
+        els.btnImportJson.addEventListener("click", function () {
+          var text = els.saveJsonBox ? els.saveJsonBox.value.trim() : "";
+          if (DF.State.importSaveJSON(text)) {
+            DF.Renderer.invalidateCache();
+            DF.UI.refreshHUD();
+            DF.UI.closeSaveModal();
+            DF.Audio.playClick(660);
+            DF.UI.showToast("Farm save imported successfully!");
+          } else {
+            DF.UI.showToast("Invalid save JSON. Check the pasted text.");
+          }
+        });
+      }
+      if (els.btnResetFarm) {
+        els.btnResetFarm.addEventListener("click", function () {
+          if (window.confirm("Reset Dawnfield Farm to Day 1? This clears your local save.")) {
+            DF.State.resetSave();
+          }
+        });
+      }
+      if (els.btnOpenTut) {
+        els.btnOpenTut.addEventListener("click", function () {
+          DF.Audio.playClick(520);
+          DF.UI.showTutorial(0);
+        });
+      }
+      if (els.btnTutClose) {
+        els.btnTutClose.addEventListener("click", function () {
+          DF.Audio.playClick(420);
+          DF.UI.hideTutorial(true);
+        });
+      }
+      if (els.btnTutPrev) {
+        els.btnTutPrev.addEventListener("click", function () {
+          DF.Audio.playClick(460);
+          DF.UI.showTutorial((DF.State.get().tutorial.step || 0) - 1);
+        });
+      }
+      if (els.btnTutNext) {
+        els.btnTutNext.addEventListener("click", function () {
+          DF.Audio.playClick(560);
+          var cur = DF.State.get().tutorial.step || 0;
+          if (cur >= 5) DF.UI.hideTutorial(true);
+          else DF.UI.showTutorial(cur + 1);
+        });
+      }
+      if (els.btnTutFocus) {
+        els.btnTutFocus.addEventListener("click", function () {
+          DF.Audio.playClick(540);
+          DF.UI.focusTutorialTarget();
+        });
+      }
+
+      // PHASE19_JOURNAL_ACHIEVEMENTS
+      els.btnOpenJournal = document.getElementById("btn-open-journal");
+      els.journalModal = document.getElementById("journal-modal");
+      els.journalSub = document.getElementById("journal-modal-sub");
+      els.journalBody = document.getElementById("journal-body");
+      els.btnCloseJournal = document.getElementById("btn-close-journal");
+      els.journalTabs = document.querySelectorAll("#journal-modal .journal-tab");
+      DF.UI._journalTab = "achievements";
+      if (els.btnOpenJournal) {
+        els.btnOpenJournal.addEventListener("click", function () {
+          DF.Audio.playClick(540);
+          DF.UI.openJournalModal("achievements");
+        });
+      }
+      if (els.btnCloseJournal) {
+        els.btnCloseJournal.addEventListener("click", function () {
+          DF.Audio.playClick(420);
+          DF.UI.closeJournalModal();
+        });
+      }
+      if (els.journalTabs) {
+        for (var jt = 0; jt < els.journalTabs.length; jt++) {
+          (function (jBtn) {
+            jBtn.addEventListener("click", function () {
+              DF.UI._journalTab = jBtn.getAttribute("data-jtab");
+              DF.Audio.playClick(500);
+              DF.UI.renderJournalModal();
+            });
+          })(els.journalTabs[jt]);
+        }
+      }
+
+      // PHASE20_POLISH_BALANCE: Close modals on backdrop click or Escape key
+      var backdrops = document.querySelectorAll(".modal-backdrop");
+      for (var bi = 0; bi < backdrops.length; bi++) {
+        (function (bd) {
+          bd.addEventListener("click", function (e) {
+            if (e.target === bd) {
+              bd.classList.add("hidden");
+              DF.Audio.playClick(400);
+            }
+          });
+        })(backdrops[bi]);
+      }
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          var openModals = document.querySelectorAll(".modal-backdrop:not(.hidden)");
+          for (var mi = 0; mi < openModals.length; mi++) {
+            openModals[mi].classList.add("hidden");
+          }
+        }
+      });
+
+      // FULLSCREEN_TOGGLE
+      els.btnFullscreen = document.getElementById("btn-fullscreen");
+      if (els.btnFullscreen) {
+        var canFs = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+        if (!canFs) {
+          els.btnFullscreen.style.display = "none";
+        } else {
+          els.btnFullscreen.addEventListener("click", function () {
+            DF.UI.toggleFullscreen();
+          });
+        }
+      }
+      var onFsChange = function () {
+        var isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        if (els.btnFullscreen) {
+          els.btnFullscreen.textContent = isFs ? "Exit Full" : "Fullscreen";
+        }
+        if (DF.Renderer) DF.Renderer.resize();
+      };
+      document.addEventListener("fullscreenchange", onFsChange);
+      document.addEventListener("webkitfullscreenchange", onFsChange);
+
       // ANCHOR: ui_init_bindings
       this.refreshHUD();
     },
@@ -330,6 +523,11 @@
           els.inspectorSub.textContent = rb.name + " · Age: " + a.ageDays + " days";
           var rNote = a.role === "kit" ? " Growing (" + Math.min(100, Math.round(((a.growTimer || 0) / DF.Data.RABBIT_CONFIG.kitGrowSeconds) * 100)) + "%)." : " Friendly and ready for village adoption.";
           els.inspectorBody.textContent = "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) + "%." + rNote;
+        } else if (a.species === "dog") {
+          // PHASE16_DOG_EVENTS_FAIRS
+          els.inspectorTitle.textContent = a.name + " (Farm Dog)";
+          els.inspectorSub.textContent = "Border Collie · Loyal Companion";
+          els.inspectorBody.textContent = "Mood: " + Math.round(a.mood) + "% · Trust: " + Math.round(a.trust || 85) + "%. Loves patrolling the fields and shooing away birds.";
         } else {
           var b = DF.Data.HEN_BREEDS[a.breed] || DF.Data.HEN_BREEDS.rhode_island;
           // PHASE5_CHICKS_BREEDING
@@ -478,9 +676,18 @@
         var petTarget = selection.data;
         addBtn("Pet " + petTarget.name, "btn-primary", function () {
           DF.Animals.petAnimal(petTarget);
-          DF.Audio.playClick(600);
+          // PHASE17_AUDIO
+          DF.Audio.playAnimal(petTarget.species);
           DF.UI.showInspector(DF.State.get().selection);
-          DF.UI.showToast(petTarget.species === "cow" ? petTarget.name + " moos contentedly! (+Mood)" : petTarget.species === "duck" ? petTarget.name + " quacks cheerfully! (+Mood)" : petTarget.name + " clucks happily! (+Mood)");
+          var petMsg = petTarget.species === "cow" ? " moos contentedly!"
+            : petTarget.species === "duck" ? " quacks cheerfully!"
+            : petTarget.species === "sheep" ? " baas happily!"
+            : petTarget.species === "goat" ? " bleats playfully!"
+            : petTarget.species === "horse" ? " whinnies softly!"
+            : petTarget.species === "rabbit" ? " twitches its nose happily!"
+            : petTarget.species === "dog" ? " wags its tail happily!"
+            : " clucks happily!";
+          DF.UI.showToast(petTarget.name + petMsg + " (+Mood)");
         }, false);
 
         var vetCost = DF.Data.POULTRY_CONFIG.vetTonicCost;
@@ -1003,7 +1210,7 @@
 
           addBtn("Tend Hives", "btn-primary", function () {
             DF.Animals.tendApiary();
-            DF.Audio.playClick(490);
+            DF.Audio.playAnimal("bee");
             DF.UI.showInspector(DF.State.get().selection);
             DF.UI.showToast("Checked frames and tended the hives.");
           }, false);
@@ -1355,6 +1562,15 @@
         }, false);
       }
 
+      // PHASE16_DOG_EVENTS_FAIRS
+      if (selection.type === "animal" && selection.data.species === "dog") {
+        addBtn("Patrol Fields (Shoo Birds)", "btn-gold", function () {
+          var cleared = DF.Animals.dogPatrolFields();
+          DF.Audio.playClick(600);
+          DF.UI.showToast(cleared > 0 ? "Scout barked and chased birds off " + cleared + " plots!" : "Scout patrolled the fields — all clear!");
+        }, false);
+      }
+
       // ANCHOR: ui_inspector_render
       els.inspector.classList.remove("hidden");
     },
@@ -1363,7 +1579,11 @@
       els.inspector.classList.add("hidden");
     },
 
+    // PHASE20_POLISH_BALANCE
     showToast: function (message) {
+      while (els.toasts.children.length >= 3) {
+        els.toasts.removeChild(els.toasts.firstChild);
+      }
       var toast = document.createElement("div");
       toast.className = "toast";
       toast.textContent = message;
@@ -1635,7 +1855,7 @@
           els.upgradesBody.appendChild(card);
         })(list[i]);
       }
-    }
+    },
 
     // PHASE15_VILLAGERS_STORY
     openVillageModal: function () {
@@ -1655,6 +1875,41 @@
       els.villageBody.innerHTML = "";
       var st = DF.State.get();
       var story = st.story || { claimedChapters: {}, friendship: {}, completedRequests: {} };
+
+      // PHASE16_DOG_EVENTS_FAIRS: Seasonal Fair Card
+      var fCfg = DF.Data.FAIR_CONFIG;
+      var curS = DF.Weather.getSeasonName();
+      var fairKey = st.time.year + "_" + curS;
+      var fairName = fCfg.names[curS] || "Seasonal Fair";
+      var fairScore = DF.Economy.getFairScore();
+      var fairEntered = st.fairs && st.fairs.entered[fairKey];
+      var isFairDay = st.time.day === fCfg.fairDay;
+      var fCard = document.createElement("div");
+      fCard.className = "market-card";
+      var fInfo = document.createElement("div");
+      fInfo.className = "market-card-info";
+      fInfo.innerHTML =
+        "<strong>" + fairName + "</strong> <span class=\"market-badge\">Blue Ribbons: " + ((st.fairs && st.fairs.ribbons) || 0) + "</span><br>" +
+        (fairEntered ? "Result: " + fairEntered : "Farm Showcase Score: " + fairScore + "/100 · Held on Day " + fCfg.fairDay + " of " + curS + ".");
+      fCard.appendChild(fInfo);
+      if (!fairEntered) {
+        var fBtn = document.createElement("button");
+        fBtn.type = "button";
+        fBtn.className = "hud-btn btn-gold";
+        fBtn.textContent = isFairDay ? "Enter Fair!" : "Day " + fCfg.fairDay + " Only";
+        if (!isFairDay) fBtn.disabled = true;
+        fBtn.addEventListener("click", function () {
+          var res = DF.Economy.enterSeasonalFair();
+          if (res.ok) {
+            DF.Audio.playClick(700);
+            DF.UI.refreshHUD();
+            DF.UI.renderVillageModal();
+            DF.UI.showToast(res.fairName + ": " + res.label + " (+" + res.reward + " Coins!)");
+          } else { DF.UI.showToast(res.reason); }
+        });
+        fCard.appendChild(fBtn);
+      }
+      els.villageBody.appendChild(fCard);
 
       // 1. Restoration Story Chapters
       var chs = DF.Data.STORY_CHAPTERS || [];
@@ -1728,6 +1983,211 @@
           }
           els.villageBody.appendChild(card);
         })(vils[i]);
+      }
+    },
+
+    // PHASE18_SAVE_TUTORIAL
+    openSaveModal: function () {
+      if (!els.saveModal) return;
+      if (els.saveJsonBox) els.saveJsonBox.value = DF.State.exportSaveJSON();
+      els.saveModal.classList.remove("hidden");
+    },
+
+    closeSaveModal: function () {
+      if (els.saveModal) els.saveModal.classList.add("hidden");
+    },
+
+    _tutorialSteps: [
+      {
+        title: "1. Welcome to Dawnfield Farm",
+        body: "Drag to pan, scroll or pinch to zoom, and tap any building, animal, or plot to inspect it. Toggle GFX: High/Low anytime for smooth performance.",
+        x: 1160, y: 380
+      },
+      {
+        title: "2. Hen Coop & Fresh Eggs",
+        body: "Tap the Hen Coop to collect eggs, feed hens, refill water, clean straw, and hatch fluffy chicks (with Barnaby the rooster!).",
+        x: 1600, y: 420
+      },
+      {
+        title: "3. Dairy Barn & Livestock",
+        body: "Tap the Dairy Barn to milk cows, lay bedding, and breed calves. Brush cows to raise Trust for high-value Artisan Milk! Later, build the Duck Shelter, Sheep & Goat Pen, Stable, and Rabbit Hutch.",
+        x: 580, y: 455
+      },
+      {
+        title: "4. Drag-to-Work Crop Fields",
+        body: "Pick Plough, Sow, Water, Weed, Protect, or Harvest in the bottom toolbar and drag across multiple plots in one swipe. Watch for ★ in-season seeds!",
+        x: 1180, y: 940
+      },
+      {
+        title: "5. Hay Meadow & Beehives",
+        body: "Mow, turn, dry, bale, and stack meadow grass for free winter livestock feed. Build the Apiary south of the fields for golden Honey and +25% crop pollination!",
+        x: 470, y: 960
+      },
+      {
+        title: "6. Market, Kitchen & Restoration",
+        body: "Open Market to sell goods, fulfill bonus Village Orders, or do free Odd Jobs. Tap the Farmhouse to churn Butter/Cheese, bake, buy Upgrades, or Sleep to the next day.",
+        x: 1200, y: 1380
+      }
+    ],
+
+    showTutorial: function (stepIdx) {
+      if (!els.tutBanner) return;
+      var steps = this._tutorialSteps;
+      var idx = Math.max(0, Math.min(steps.length - 1, stepIdx || 0));
+      var st = DF.State.get();
+      st.tutorial.step = idx;
+      st.tutorial.dismissed = false;
+      var s = steps[idx];
+      els.tutTitle.textContent = s.title;
+      els.tutStepLabel.textContent = "Step " + (idx + 1) + " of " + steps.length;
+      els.tutBody.textContent = s.body;
+      if (els.btnTutPrev) els.btnTutPrev.disabled = idx === 0;
+      if (els.btnTutNext) els.btnTutNext.textContent = idx === steps.length - 1 ? "Done" : "Next";
+      els.tutBanner.classList.remove("hidden");
+    },
+
+    hideTutorial: function (dismiss) {
+      if (els.tutBanner) els.tutBanner.classList.add("hidden");
+      if (dismiss) {
+        DF.State.get().tutorial.dismissed = true;
+        DF.State.saveToStorage();
+      }
+    },
+
+    focusTutorialTarget: function () {
+      var idx = DF.State.get().tutorial.step || 0;
+      var s = this._tutorialSteps[idx];
+      if (!s) return;
+      var cam = DF.State.get().camera;
+      cam.targetX = s.x;
+      cam.targetY = s.y;
+      if (!DF.State.getGraphicsConfig().smoothCamera) {
+        cam.x = cam.targetX;
+        cam.y = cam.targetY;
+      }
+      DF.State.markDirty();
+    },
+
+    // PHASE19_JOURNAL_ACHIEVEMENTS
+    openJournalModal: function (tab) {
+      if (!els.journalModal) return;
+      if (tab) this._journalTab = tab;
+      this.renderJournalModal();
+      els.journalModal.classList.remove("hidden");
+    },
+
+    closeJournalModal: function () {
+      if (els.journalModal) els.journalModal.classList.add("hidden");
+    },
+
+    renderJournalModal: function () {
+      if (!els.journalBody) return;
+      var tab = this._journalTab || "achievements";
+      for (var t = 0; t < els.journalTabs.length; t++) {
+        els.journalTabs[t].classList.toggle("active", els.journalTabs[t].getAttribute("data-jtab") === tab);
+      }
+      els.journalBody.innerHTML = "";
+      var st = DF.State.get();
+      var claimedMap = (st.achievements && st.achievements.claimed) || {};
+      var list = DF.Data.ACHIEVEMENTS || [];
+      var claimedCount = 0;
+      for (var c = 0; c < list.length; c++) if (claimedMap[list[c].id]) claimedCount++;
+      if (els.journalSub) {
+        els.journalSub.textContent = "Achievements: " + claimedCount + "/" + list.length + " · Year " + st.time.year + " · " + DF.Weather.getSeasonName() + " Day " + st.time.day;
+      }
+
+      if (tab === "achievements") {
+        for (var i = 0; i < list.length; i++) {
+          (function (ach) {
+            var claimed = !!claimedMap[ach.id];
+            var ready = !claimed && DF.Economy.isAchievementReady(ach.id);
+            var card = document.createElement("div");
+            card.className = "market-card";
+            var info = document.createElement("div");
+            info.className = "market-card-info";
+            info.innerHTML =
+              "<strong>" + ach.title + "</strong>" + (claimed ? " <span class=\"market-badge\">Unlocked</span>" : "") + "<br>" +
+              ach.desc + " (+" + ach.reward + "c)";
+            card.appendChild(info);
+            if (!claimed) {
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "hud-btn btn-gold";
+              btn.textContent = ready ? "Claim +" + ach.reward + "c" : "Locked";
+              if (!ready) btn.disabled = true;
+              btn.addEventListener("click", function () {
+                var res = DF.Economy.claimAchievement(ach.id);
+                if (res.ok) {
+                  DF.Audio.playClick(700);
+                  DF.UI.refreshHUD();
+                  DF.UI.renderJournalModal();
+                  DF.UI.showToast("Achievement Unlocked: " + res.title + " (+" + res.reward + "c)!");
+                }
+              });
+              card.appendChild(btn);
+            }
+            els.journalBody.appendChild(card);
+          })(list[i]);
+        }
+      } else {
+        var addInfoCard = function (title, html) {
+          var card = document.createElement("div");
+          card.className = "market-card";
+          var info = document.createElement("div");
+          info.className = "market-card-info";
+          info.innerHTML = "<strong>" + title + "</strong><br>" + html;
+          card.appendChild(info);
+          els.journalBody.appendChild(card);
+        };
+
+        var uObj = st.upgrades || {};
+        var uOwned = 0;
+        var uKeys = Object.keys(uObj);
+        for (var ui = 0; ui < uKeys.length; ui++) if (uObj[uKeys[ui]]) uOwned++;
+        var chClaimed = Object.keys((st.story && st.story.claimedChapters) || {}).length;
+        addInfoCard(
+          "Homestead Records",
+          "Animals on Farm: " + st.animals.length + " · Blue Ribbons: " + ((st.fairs && st.fairs.ribbons) || 0) +
+          " · Upgrades: " + uOwned + "/" + DF.Data.UPGRADES.length + " · Story Chapters: " + chClaimed + "/4"
+        );
+
+        var cropLines = [];
+        var cKeys = Object.keys(DF.Data.CROPS);
+        for (var ci = 0; ci < cKeys.length; ci++) {
+          var cr = DF.Data.CROPS[cKeys[ci]];
+          cropLines.push(cr.name + " (" + cr.seasons.join("/") + " · " + cr.sellPrice + "c)");
+        }
+        addInfoCard("Crops & Orchards Almanac (" + cKeys.length + ")", cropLines.join(" · "));
+
+        var recLines = [];
+        var recs = DF.Data.RECIPES || [];
+        for (var ri = 0; ri < recs.length; ri++) {
+          recLines.push(recs[ri].name + ": " + recs[ri].desc + " → " + recs[ri].sellPrice + "c");
+        }
+        addInfoCard("Dairy & Kitchen Recipes (" + recs.length + ")", recLines.join("<br>"));
+      }
+    },
+
+    // FULLSCREEN_TOGGLE
+    toggleFullscreen: function () {
+      var doc = document;
+      var el = document.getElementById("game-shell") || document.documentElement;
+      var isFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
+      DF.Audio.playClick(isFs ? 420 : 560);
+      if (!isFs) {
+        if (el.requestFullscreen) {
+          el.requestFullscreen().catch(function () {
+            DF.UI.showToast("Fullscreen is not available in this browser.");
+          });
+        } else if (el.webkitRequestFullscreen) {
+          el.webkitRequestFullscreen();
+        }
+      } else {
+        if (doc.exitFullscreen) {
+          doc.exitFullscreen().catch(function () {});
+        } else if (doc.webkitExitFullscreen) {
+          doc.webkitExitFullscreen();
+        }
       }
     }
 

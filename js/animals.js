@@ -534,6 +534,67 @@
     }
   }
 
+  // PHASE16_DOG_EVENTS_FAIRS
+  function randomDogPoint() {
+    var b = DF.Data.DOG_PATROL;
+    return {
+      x: b.xMin + Math.random() * (b.xMax - b.xMin),
+      y: b.yMin + Math.random() * (b.yMax - b.yMin)
+    };
+  }
+
+  function createDog(id, name, x, y) {
+    return {
+      id: id,
+      species: "dog",
+      role: "dog",
+      name: name,
+      breed: "collie",
+      ageDays: 420,
+      mood: 92,
+      health: 100,
+      trust: 85,
+      sick: false,
+      x: x,
+      y: y,
+      targetX: x,
+      targetY: y,
+      facing: 1,
+      aiState: "sit",
+      stateTimer: 2.5,
+      animPhase: 0,
+      speed: 52
+    };
+  }
+
+  function updateDog(dog, dt) {
+    dog.stateTimer -= dt;
+    if (dog.aiState === "walk") {
+      var dx = dog.targetX - dog.x;
+      var dy = dog.targetY - dog.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 6 || dog.stateTimer <= 0) {
+        dog.aiState = Math.random() < 0.55 ? "sit" : "idle";
+        dog.stateTimer = 2.5 + Math.random() * 3.5;
+      } else {
+        var step = Math.min(dist, dog.speed * dt);
+        dog.x += (dx / dist) * step;
+        dog.y += (dy / dist) * step;
+        if (Math.abs(dx) > 1) dog.facing = dx >= 0 ? 1 : -1;
+        dog.animPhase += dt * 9.5;
+      }
+    } else {
+      dog.animPhase += dt * 3.0;
+      if (dog.stateTimer <= 0) {
+        var pt = randomDogPoint();
+        dog.targetX = pt.x;
+        dog.targetY = pt.y;
+        dog.aiState = "walk";
+        dog.stateTimer = 4 + Math.random() * 3.5;
+      }
+    }
+  }
+
   DF.Animals = {
     init: function () {
       var st = DF.State.get();
@@ -546,6 +607,8 @@
       // PHASE6_COW_ART
       st.animals.push(createCow("cow_1", "Bessie", "holstein", "cow", 420, 648, 452));
       st.animals.push(createCow("cow_2", "Buttercup", "jersey", "cow", 380, 728, 526));
+      // PHASE16_DOG_EVENTS_FAIRS
+      st.animals.push(createDog("dog_1", "Scout", 1085, 535));
       // ANCHOR: animals_init
     },
 
@@ -565,6 +628,8 @@
           updateHorse(a, dt);
         } else if (a.species === "rabbit") {
           updateRabbit(a, dt);
+        } else if (a.species === "dog") {
+          updateDog(a, dt);
         }
       }
       // PHASE4_HEN_CARE_STALL: Coop needs & egg laying
@@ -1737,6 +1802,29 @@
         return 1.0 + cfg.basePollinationBonus + (st.apiary.hives - 1) * cfg.perExtraHiveBonus;
       }
       return 1.0;
+    },
+
+    // PHASE16_DOG_EVENTS_FAIRS
+    dogPatrolFields: function () {
+      var st = DF.State.get();
+      var cleared = 0;
+      for (var i = 0; i < st.plots.length; i++) {
+        if (st.plots[i].threat === "birds") {
+          st.plots[i].threat = null;
+          cleared++;
+        }
+      }
+      for (var a = 0; a < st.animals.length; a++) {
+        if (st.animals[a].species === "dog") {
+          st.animals[a].targetX = 1160;
+          st.animals[a].targetY = 705;
+          st.animals[a].aiState = "walk";
+          st.animals[a].stateTimer = 5;
+          st.animals[a].mood = Math.min(100, st.animals[a].mood + 8);
+        }
+      }
+      DF.State.markDirty();
+      return cleared;
     }
 
     // ANCHOR: animals_methods

@@ -186,6 +186,23 @@
       if (DF.Economy && DF.Economy.refreshOrders) {
         DF.Economy.refreshOrders();
       }
+
+      // PHASE16_DOG_EVENTS_FAIRS: Random morning farm event
+      var evRoll = Math.random();
+      if (st.time.day === DF.Data.FAIR_CONFIG.fairDay) {
+        summary.weatherNote += " Today is " + (DF.Data.FAIR_CONFIG.names[this.getSeasonName()] || "Fair Day") + "! Open Village to enter!";
+      } else if (evRoll < 0.25) {
+        st.inventory.seeds.wheat = (st.inventory.seeds.wheat || 0) + 3;
+        summary.weatherNote += " Event: A traveling peddler left 3 free Wheat seeds at your gate!";
+      } else if (evRoll < 0.45) {
+        for (var ai = 0; ai < st.animals.length; ai++) {
+          st.animals[ai].mood = Math.min(100, st.animals[ai].mood + 12);
+        }
+        summary.weatherNote += " Event: Crisp valley breeze! All farm animals feel extra cheerful (+12 Mood).";
+      } else if (evRoll < 0.6) {
+        DF.Economy.addMoney(20);
+        summary.weatherNote += " Event: Clara shared +20 Coins from the village bake sale!";
+      }
       DF.State.markDirty();
       if (DF.UI) {
         DF.UI.refreshHUD();

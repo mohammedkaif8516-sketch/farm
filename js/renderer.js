@@ -1149,6 +1149,67 @@
     return c;
   }
 
+  // PHASE16_DOG_EVENTS_FAIRS
+  var dogSpriteCache = {};
+
+  function getDogSprite(pose) {
+    if (dogSpriteCache[pose]) return dogSpriteCache[pose];
+    var c = document.createElement("canvas");
+    c.width = 64; c.height = 56;
+    var sctx = c.getContext("2d");
+    sctx.translate(32, 36);
+    var isSit = pose === "sit";
+    var stepA = pose === "walk1" ? -4 : pose === "walk2" ? 4 : 0;
+
+    // Wagging fluffy tail
+    sctx.strokeStyle = "#3a2e28";
+    sctx.lineWidth = 3.2;
+    sctx.lineCap = "round";
+    sctx.beginPath();
+    sctx.moveTo(-12, isSit ? 4 : -2); sctx.quadraticCurveTo(-22, -6, -18, -12);
+    sctx.stroke();
+
+    // Legs
+    sctx.strokeStyle = "#f2eee6";
+    sctx.lineWidth = 3.2;
+    sctx.beginPath();
+    if (isSit) {
+      sctx.moveTo(6, 0); sctx.lineTo(7, 13);
+      sctx.moveTo(10, 0); sctx.lineTo(11, 13);
+    } else {
+      sctx.moveTo(-9, 3); sctx.lineTo(-9 - stepA, 13);
+      sctx.moveTo(8, 3); sctx.lineTo(8 + stepA, 13);
+      sctx.moveTo(-5, 3); sctx.lineTo(-5 + stepA, 13);
+      sctx.moveTo(11, 3); sctx.lineTo(11 - stepA, 13);
+    }
+    sctx.stroke();
+
+    // Body (warm dark coat + white chest)
+    sctx.fillStyle = "#3a2e28";
+    sctx.beginPath(); sctx.ellipse(0, isSit ? 3 : -1, 13, 7.2, isSit ? -0.35 : 0, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = "#f2eee6";
+    sctx.beginPath(); sctx.ellipse(9, isSit ? 1 : 0, 5.5, 5, 0, 0, Math.PI * 2); sctx.fill();
+
+    // Red farm bandana
+    sctx.fillStyle = "#c9382e";
+    sctx.beginPath(); sctx.moveTo(7, -5); sctx.lineTo(14, -4); sctx.lineTo(11, 2); sctx.closePath(); sctx.fill();
+
+    // Head, snout & floppy ears
+    var hx = 14, hy = isSit ? -10 : -8;
+    sctx.fillStyle = "#3a2e28";
+    sctx.beginPath(); sctx.arc(hx, hy, 5.6, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = "#f2eee6";
+    sctx.beginPath(); sctx.ellipse(hx + 5, hy + 1, 3.8, 2.4, 0, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = "#2b211c";
+    sctx.beginPath(); sctx.ellipse(hx - 3, hy - 1, 2.6, 4.5, 0.3, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = "#181512";
+    sctx.beginPath(); sctx.arc(hx + 2, hy - 1.5, 1.1, 0, Math.PI * 2); sctx.fill();
+    sctx.beginPath(); sctx.arc(hx + 8.2, hy + 0.5, 1.3, 0, Math.PI * 2); sctx.fill();
+
+    dogSpriteCache[pose] = c;
+    return c;
+  }
+
   function drawAnimals(st, gfx) {
     var animals = st.animals;
     if (!animals || animals.length === 0) return;
@@ -1344,6 +1405,26 @@
           ctx.strokeStyle = "#f2d16b";
           ctx.lineWidth = 2;
           ctx.beginPath(); ctx.ellipse(a.x, a.y + 2, 14, 7, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        continue;
+      }
+      if (a.species === "dog") {
+        var dogPose = a.aiState === "sit" ? "sit" : a.aiState === "walk" ? (Math.sin(a.animPhase) >= 0 ? "walk1" : "walk2") : "stand";
+        var dogBob = a.aiState === "walk" ? Math.abs(Math.sin(a.animPhase)) * -1.8 : 0;
+        if (gfx.shadows) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+          ctx.beginPath(); ctx.ellipse(a.x, a.y + 4, 14, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        var dSp = getDogSprite(dogPose);
+        ctx.save();
+        ctx.translate(a.x, a.y - 10 + dogBob);
+        ctx.scale(a.facing, 1);
+        ctx.drawImage(dSp, -32, -36);
+        ctx.restore();
+        if (st.selection && st.selection.type === "animal" && st.selection.id === a.id) {
+          ctx.strokeStyle = "#f2d16b";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.ellipse(a.x, a.y + 2, 20, 9, 0, 0, Math.PI * 2); ctx.stroke();
         }
         continue;
       }

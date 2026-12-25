@@ -179,6 +179,20 @@
         claimedChapters: {},
         friendship: { clara: 1, arthur: 1, meera: 1, sam: 1 },
         completedRequests: {}
+      },
+      // PHASE16_DOG_EVENTS_FAIRS
+      fairs: {
+        entered: {},
+        ribbons: 0
+      },
+      // PHASE18_SAVE_TUTORIAL
+      tutorial: {
+        step: 0,
+        dismissed: false
+      },
+      // PHASE19_JOURNAL_ACHIEVEMENTS
+      achievements: {
+        claimed: {}
       }
       // ANCHOR: state_fields
     };
@@ -239,6 +253,112 @@
 
     onDirty: function (callback) {
       dirtyListeners.push(callback);
+    },
+
+    // PHASE18_SAVE_TUTORIAL
+    _applyLoadedPayload: function (parsed) {
+      if (!parsed || typeof parsed !== "object" || !parsed.time || !parsed.economy) {
+        return false;
+      }
+      var fresh = createInitialState();
+      var keys = [
+        "time", "economy", "coop", "barn", "pond", "sheepPen", "stable",
+        "hutch", "apiary", "meadow", "orchard", "fieldProtections", "storage",
+        "weather", "finance", "market", "upgrades", "story", "fairs", "tutorial", "achievements"
+      ];
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        if (parsed[k] && typeof parsed[k] === "object") {
+          state[k] = Object.assign({}, fresh[k], parsed[k]);
+        }
+      }
+      if (parsed.inventory && typeof parsed.inventory === "object") {
+        state.inventory = Object.assign({}, fresh.inventory, parsed.inventory);
+      }
+      if (typeof parsed.rareSeeds === "number") state.rareSeeds = parsed.rareSeeds;
+      if (Array.isArray(parsed.plots) && parsed.plots.length > 0) state.plots = parsed.plots;
+      if (Array.isArray(parsed.animals) && parsed.animals.length > 0) state.animals = parsed.animals;
+
+      // Re-apply capacity upgrades
+      if (state.upgrades && state.upgrades.coopExpanded) DF.Data.POULTRY_CONFIG.coopCapacity = 16;
+      if (state.upgrades && state.upgrades.barnExpanded) DF.Data.COW_CONFIG.barnCapacity = 10;
+      if (state.stable) state.stable.riding = false;
+      state.selection = null;
+      this.markDirty();
+      return true;
+    },
+
+    exportSaveJSON: function () {
+      var payload = {
+        version: DF.Data.VERSION,
+        savedAt: new Date().toISOString(),
+        time: state.time,
+        economy: state.economy,
+        inventory: state.inventory,
+        coop: state.coop,
+        barn: state.barn,
+        pond: state.pond,
+        sheepPen: state.sheepPen,
+        stable: state.stable,
+        hutch: state.hutch,
+        apiary: state.apiary,
+        meadow: state.meadow,
+        orchard: state.orchard,
+        fieldProtections: state.fieldProtections,
+        storage: state.storage,
+        rareSeeds: state.rareSeeds,
+        weather: state.weather,
+        finance: state.finance,
+        market: state.market,
+        upgrades: state.upgrades,
+        story: state.story,
+        fairs: state.fairs,
+        tutorial: state.tutorial,
+        achievements: state.achievements,
+        plots: state.plots,
+        animals: state.animals
+      };
+      return JSON.stringify(payload);
+    },
+
+    saveToStorage: function () {
+      try {
+        window.localStorage.setItem(DF.Data.STORAGE_KEYS.SAVE, this.exportSaveJSON());
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+
+    loadFromStorage: function () {
+      try {
+        var raw = window.localStorage.getItem(DF.Data.STORAGE_KEYS.SAVE);
+        if (!raw) return false;
+        var parsed = JSON.parse(raw);
+        return this._applyLoadedPayload(parsed);
+      } catch (e) {
+        return false;
+      }
+    },
+
+    importSaveJSON: function (jsonStr) {
+      try {
+        var parsed = JSON.parse(jsonStr);
+        var ok = this._applyLoadedPayload(parsed);
+        if (ok) this.saveToStorage();
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    },
+
+    resetSave: function () {
+      try {
+        window.localStorage.removeItem(DF.Data.STORAGE_KEYS.SAVE);
+      } catch (e) {
+        // Ignore
+      }
+      window.location.reload();
     }
 
     // ANCHOR: state_methods

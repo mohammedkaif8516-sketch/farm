@@ -454,4 +454,105 @@ body.gfx-low .modal-card {
   color: var(--text-main);
 }
 
+/* PHASE18_SAVE_TUTORIAL */
+.save-textarea {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  background: rgba(16, 22, 14, 0.9);
+  color: var(--text-main);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  resize: vertical;
+  user-select: text;
+}
+
+#tutorial-banner {
+  position: absolute;
+  top: 66px;
+  left: 12px;
+  width: min(360px, calc(100vw - 24px));
+  background: var(--panel-bg);
+  border: 1px solid var(--accent-gold);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: var(--shadow-soft);
+  z-index: 26;
+}
+
+#tutorial-banner.hidden {
+  display: none;
+}
+
+#tut-title {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--accent-gold);
+}
+
+body.gfx-low #tutorial-banner {
+  box-shadow: none;
+}
+
+/* PHASE20_POLISH_BALANCE */
+#inspector-card {
+  max-height: 46vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#field-toolbar,
+.market-tab-body {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 680px) {
+  #hud-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .hud-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .hud-group::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-pill,
+  .hud-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  #field-toolbar {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 74px);
+    left: 10px;
+    transform: none;
+  }
+
+  #camera-controls {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    right: 10px;
+  }
+
+  #inspector-card {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    width: calc(100vw - 76px);
+    max-height: 40vh;
+  }
+
+  #tutorial-banner {
+    top: 118px;
+  }
+}
+
 /* ANCHOR: css_extra */

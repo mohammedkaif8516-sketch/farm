@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#2b3a22"/>
+  <circle cx="256" cy="215" r="118" fill="#e7c05b"/>
+  <path d="M0 320 Q140 265 260 305 T512 295 L512 512 L0 512 Z" fill="#5c7c3e"/>
+  <path d="M0 375 Q180 335 340 375 T512 365 L512 512 L0 512 Z" fill="#46632d"/>
+  <!-- Red Dairy Barn -->
+  <polygon points="156,278 256,198 356,278" fill="#6e251e"/>
+  <rect x="174" y="274" width="164" height="118" fill="#8f372e"/>
+  <polyline points="156,278 256,198 356,278" fill="none" stroke="#f4f1e6" stroke-width="10" stroke-linejoin="round"/>
+  <!-- Barn Door & Cross Brace -->
+  <rect x="224" y="316" width="64" height="76" fill="#59201a" stroke="#f4f1e6" stroke-width="6"/>
+  <line x1="224" y1="316" x2="288" y2="392" stroke="#f4f1e6" stroke-width="5"/>
+  <line x1="288" y1="316" x2="224" y2="392" stroke="#f4f1e6" stroke-width="5"/>
+  <!-- Hayloft Window -->
+  <rect x="240" y="242" width="32" height="28" rx="4" fill="#f2d16b" stroke="#f4f1e6" stroke-width="4"/>
+</svg>
