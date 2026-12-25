@@ -147,8 +147,10 @@
       return s / 4294967296;
     }
 
-    // 1. Base valley grass
-    gctx.fillStyle = "#5c7c3e";
+    // PHASE11_SEASONS: 1. Seasonal base valley grass
+    var curS = DF.Weather ? DF.Weather.getSeasonName() : "Spring";
+    var sPal = (DF.Data.SEASON_CONFIG && DF.Data.SEASON_CONFIG.palettes[curS]) || { grass: "#5c7c3e" };
+    gctx.fillStyle = sPal.grass;
     gctx.fillRect(0, 0, world.WIDTH, world.HEIGHT);
 
     // Soft organic meadow variation patches
@@ -381,7 +383,7 @@
     }
 
     // ANCHOR: renderer_ground_cache
-    groundCacheMode = gfx.id;
+    groundCacheMode = gfx.id + "_" + (DF.Weather ? DF.Weather.getSeasonName() : "Spring");
   }
 
   // PHASE9A_FIELD_CROPS
@@ -1740,6 +1742,59 @@
       }
     }
 
+    // PHASE14_BUILDINGS_UPGRADES: Visual farm upgrades
+    var upg = st.upgrades || {};
+    if (upg.farmhouseRepaired) {
+      // Restored porch flower boxes
+      ctx.fillStyle = "#5c3b20";
+      ctx.fillRect(1022, 474, 68, 12);
+      ctx.fillRect(1230, 474, 68, 12);
+      var fbCols = ["#e85d75", "#f2d16b", "#ffffff"];
+      for (var f = 0; f < 6; f++) {
+        ctx.fillStyle = fbCols[f % fbCols.length];
+        ctx.beginPath(); ctx.arc(1030 + f * 10, 478, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(1238 + f * 10, 478, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if (upg.landExpanded) {
+      // Extended soil bed for rows 6 & 7
+      ctx.strokeStyle = "#593e26";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(822, 1170, 716, 174);
+    }
+    if (upg.sprinklers) {
+      var spPts = [[980, 880], [1180, 880], [1380, 880], [980, 1050], [1180, 1050], [1380, 1050]];
+      var spT = gfx.ambientMotion ? performance.now() * 0.005 : 0;
+      for (var si = 0; si < spPts.length; si++) {
+        var sx = spPts[si][0], sy = spPts[si][1];
+        ctx.fillStyle = "#cfd6db";
+        ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+        if (gfx.ambientMotion) {
+          ctx.strokeStyle = "rgba(180, 226, 250, 0.45)";
+          ctx.lineWidth = 1.5;
+          var rad = 10 + ((spT * 12 + si * 7) % 18);
+          ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    }
+    if (upg.tractor) {
+      // Parked red vintage tractor beside the barn
+      var tx = 842, ty = 505;
+      if (gfx.shadows) {
+        ctx.fillStyle = "rgba(0,0,0,0.24)";
+        ctx.fillRect(tx + 4, ty + 6, 56, 30);
+      }
+      ctx.fillStyle = "#c43429";
+      ctx.fillRect(tx, ty, 52, 26);
+      ctx.fillStyle = "#2b2826";
+      ctx.fillRect(tx + 4, ty - 4, 16, 6);
+      ctx.fillRect(tx + 4, ty + 24, 16, 6);
+      ctx.fillRect(tx + 36, ty - 2, 10, 4);
+      ctx.fillRect(tx + 36, ty + 24, 10, 4);
+      ctx.fillStyle = "#e7c05b";
+      ctx.fillRect(tx + 48, ty + 6, 5, 14);
+    }
+
     // Simple Sell Stall awning at Village Market Road
     if (gfx.shadows) {
       ctx.fillStyle = "rgba(0,0,0,0.2)";
@@ -1817,7 +1872,8 @@
       var st = DF.State.get();
       var gfx = DF.State.getGraphicsConfig();
 
-      if (groundCacheMode !== gfx.id) {
+      var expectedCacheKey = gfx.id + "_" + (DF.Weather ? DF.Weather.getSeasonName() : "Spring");
+      if (groundCacheMode !== expectedCacheKey) {
         buildGroundCache(gfx);
       }
 
@@ -1879,6 +1935,47 @@
       var lighting = DF.Weather.getLighting();
       ctx.fillStyle = lighting.tint;
       ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+      // PHASE10_DAY_WEATHER_FINANCE: Weather overlays
+      var w = st.weather;
+      if (w && w.raining) {
+        ctx.fillStyle = "rgba(42, 62, 82, 0.16)";
+        ctx.fillRect(0, 0, viewWidth, viewHeight);
+        if (gfx.ambientMotion) {
+          ctx.strokeStyle = "rgba(195, 224, 245, 0.42)";
+          ctx.lineWidth = 1.2;
+          var rt = now * 0.45;
+          ctx.beginPath();
+          for (var r = 0; r < 65; r++) {
+            var rx = ((r * 97 + rt * 0.35) % (viewWidth + 80)) - 40;
+            var ry = ((r * 61 + rt) % (viewHeight + 60)) - 30;
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - 5, ry + 16);
+          }
+          ctx.stroke();
+        }
+      } else if (w && w.frost) {
+        ctx.strokeStyle = "rgba(190, 228, 255, 0.38)";
+        ctx.lineWidth = 14;
+        ctx.strokeRect(0, 0, viewWidth, viewHeight);
+      }
+
+      // PHASE11_SEASONS: Seasonal tint & Winter snow
+      var renSeason = DF.Weather ? DF.Weather.getSeasonName() : "Spring";
+      var renPal = DF.Data.SEASON_CONFIG && DF.Data.SEASON_CONFIG.palettes[renSeason];
+      if (renPal && renPal.tint) {
+        ctx.fillStyle = renPal.tint;
+        ctx.fillRect(0, 0, viewWidth, viewHeight);
+      }
+      if (renSeason === "Winter" && gfx.ambientMotion) {
+        ctx.fillStyle = "rgba(245, 250, 255, 0.7)";
+        var stNow = now * 0.06;
+        for (var sf = 0; sf < 42; sf++) {
+          var sx = (sf * 131 + Math.sin(stNow * 0.02 + sf) * 24 + stNow * 0.4) % viewWidth;
+          var sy = (sf * 89 + stNow * 1.1) % viewHeight;
+          ctx.beginPath(); ctx.arc(sx < 0 ? sx + viewWidth : sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      }
 
       // ANCHOR: renderer_screen_overlay
     }

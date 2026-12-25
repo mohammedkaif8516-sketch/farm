@@ -601,7 +601,208 @@
       perLevelBonus: 35,
       maxLevel: 3,
       levelCosts: [0, 80, 150]
-    }
+    },
+
+    // PHASE11_SEASONS
+    SEASON_CONFIG: {
+      daysPerSeason: 7,
+      palettes: {
+        Spring: { grass: "#5c7c3e", tint: null },
+        Summer: { grass: "#527535", tint: "rgba(255, 232, 160, 0.05)" },
+        Autumn: { grass: "#7a743b", tint: "rgba(214, 134, 52, 0.10)" },
+        Winter: { grass: "#cfd8dc", tint: "rgba(200, 224, 245, 0.14)" }
+      },
+      priceMultipliers: {
+        Spring: { crops: 1.0, dairy: 1.0, wool: 0.95, honey: 1.0 },
+        Summer: { crops: 1.05, dairy: 1.0, wool: 0.9, honey: 1.05 },
+        Autumn: { crops: 1.15, dairy: 1.05, wool: 1.1, honey: 1.2 },
+        Winter: { crops: 1.2, dairy: 1.15, wool: 1.3, honey: 1.2 }
+      }
+    },
+
+    // PHASE13_DAIRY_KITCHEN
+    RECIPES: [
+      {
+        id: "butter",
+        name: "Farmhouse Butter",
+        category: "Dairy",
+        desc: "1 Cow Milk",
+        needs: { milk: 1 },
+        sellPrice: 22
+      },
+      {
+        id: "cow_cheese",
+        name: "Aged Cow Cheese",
+        category: "Dairy",
+        desc: "2 Cow Milk",
+        needs: { milk: 2 },
+        sellPrice: 42
+      },
+      {
+        id: "goat_cheese",
+        name: "Artisan Goat Cheese",
+        category: "Dairy",
+        desc: "2 Goat Milk",
+        needs: { goatMilk: 2 },
+        sellPrice: 44
+      },
+      {
+        id: "bread",
+        name: "Country Loaf Bread",
+        category: "Bakery",
+        desc: "1 Wheat + 1 Egg",
+        needs: { wheat: 1, eggs: 1 },
+        sellPrice: 30
+      },
+      {
+        id: "honey_cake",
+        name: "Golden Honey Cake",
+        category: "Bakery",
+        desc: "1 Wheat + 1 Egg + 1 Honey",
+        needs: { wheat: 1, eggs: 1, honey: 1 },
+        sellPrice: 54
+      },
+      {
+        id: "apple_pie",
+        name: "Orchard Apple Pie",
+        category: "Bakery",
+        desc: "1 Wheat + 1 Apple + 1 Egg",
+        needs: { wheat: 1, apple: 1, eggs: 1 },
+        sellPrice: 56
+      }
+    ],
+
+    // PHASE14_BUILDINGS_UPGRADES
+    UPGRADES: [
+      {
+        id: "steelTools",
+        name: "Steel Farm Tools",
+        category: "Tools",
+        cost: 110,
+        desc: "Ploughing enriches soil fertility (+8) and speeds up hay work."
+      },
+      {
+        id: "coopExpanded",
+        name: "Expand Hen Coop",
+        category: "Housing",
+        cost: 120,
+        desc: "Adds nesting boxes and raises coop capacity from 10 to 16 birds."
+      },
+      {
+        id: "farmhouseRepaired",
+        name: "Restore Farmhouse",
+        category: "Homestead",
+        cost: 150,
+        desc: "Repairs the roof & porch with flower boxes. Boosts daily animal mood."
+      },
+      {
+        id: "barnExpanded",
+        name: "Expand Dairy Barn",
+        category: "Housing",
+        cost: 160,
+        desc: "Adds fresh stalls and raises barn capacity from 6 to 10 cattle."
+      },
+      {
+        id: "sprinklers",
+        name: "Automatic Sprinklers",
+        category: "Irrigation",
+        cost: 180,
+        desc: "Keeps all field crop plots automatically watered at 100% moisture."
+      },
+      {
+        id: "landExpanded",
+        name: "Expand Crop Fields",
+        category: "Land",
+        cost: 220,
+        desc: "Clears 2 new rows (+16 plots) for 56 total arable crop plots."
+      },
+      {
+        id: "tractor",
+        name: "Vintage Farm Tractor",
+        category: "Machinery",
+        cost: 260,
+        desc: "Unlocks one-tap Plough All and Harvest All in the Main Crop Fields."
+      }
+    ],
+
+    // PHASE15_VILLAGERS_STORY
+    VILLAGERS: [
+      {
+        id: "clara",
+        name: "Clara",
+        role: "Village Baker",
+        story: "Your grandmother taught me how to glaze honey cake when I was ten. Seeing smoke from your chimney again warms the whole valley.",
+        reqLabel: "1 Golden Honey Cake",
+        reqType: "crafted",
+        reqKey: "honey_cake",
+        reqQty: 1,
+        reward: 75
+      },
+      {
+        id: "arthur",
+        name: "Arthur",
+        role: "Old Carpenter",
+        story: "Your grandfather and I raised those red barn rafters together. Good timber lasts when someone cares for it.",
+        reqLabel: "2 Wool Fleeces",
+        reqType: "wool",
+        reqKey: "wool",
+        reqQty: 2,
+        reward: 48
+      },
+      {
+        id: "meera",
+        name: "Meera",
+        role: "Herbalist & Apiarist",
+        story: "The clover and wildflowers on Dawnfield Farm always brought the sweetest honey. Keep the bees happy and your orchard will thrive.",
+        reqLabel: "1 Artisan Goat Cheese",
+        reqType: "crafted",
+        reqKey: "goat_cheese",
+        reqQty: 1,
+        reward: 68
+      },
+      {
+        id: "sam",
+        name: "Sam",
+        role: "Post Carrier",
+        story: "My little sister has been dreaming of a gentle pet rabbit from your hutch! I'll bring extra coins for a good home.",
+        reqLabel: "1 Pet Rabbit (from Hutch)",
+        reqType: "rabbit",
+        reqKey: "rabbit",
+        reqQty: 1,
+        reward: 58
+      }
+    ],
+
+    STORY_CHAPTERS: [
+      {
+        id: "ch1",
+        title: "Chapter 1: A New Morning",
+        goal: "Keep 4+ poultry and collect eggs or harvest crops.",
+        note: "Grandpa's journal says: 'Start small — a warm coop and turned loam will carry you through any season.'",
+        reward: 45
+      },
+      {
+        id: "ch2",
+        title: "Chapter 2: Living Pastures",
+        goal: "Build at least 2 new animal habitats (Duck Shelter, Sheep Pen, Stable, Hutch, or Apiary).",
+        note: "The valley is alive again with quacking ducks, bleating sheep, and buzzing bees.",
+        reward: 75
+      },
+      {
+        id: "ch3",
+        title: "Chapter 3: Hearth & Kitchen",
+        goal: "Craft any Butter, Cheese, or Baked Good in the Dairy & Kitchen.",
+        note: "The scent of fresh bread and churned butter drifts down the market lane.",
+        reward: 85
+      },
+      {
+        id: "ch4",
+        title: "Chapter 4: Dawnfield Restored",
+        goal: "Restore the Farmhouse and complete at least 3 Farm Upgrades.",
+        note: "Your grandparents' farm stands prouder than ever — a thriving home for generations to come.",
+        reward: 150
+      }
+    ]
 
     // ANCHOR: data_extra
   };

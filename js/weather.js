@@ -9,8 +9,19 @@
     },
 
     update: function (dt) {
+      // PHASE10_DAY_WEATHER_FINANCE
+      var st = DF.State.get();
+      if (st.paused) return;
+      var prevMin = Math.floor(st.time.minutes);
+      st.time.minutes += dt * 8;
+      if (st.time.minutes >= 1440) {
+        this.advanceDay();
+        return;
+      }
+      if (Math.floor(st.time.minutes) !== prevMin && DF.UI) {
+        DF.UI.refreshHUD();
+      }
       // ANCHOR: weather_update
-      void dt;
     },
 
     getSeasonName: function () {
@@ -77,6 +88,110 @@
       var st = DF.State.get();
       return !!(st.weather && st.weather.raining);
     },
+
+    // PHASE10_DAY_WEATHER_FINANCE
+    // PHASE11_SEASONS: Season-aware weather probabilities
+    rollCondition: function () {
+      var s = this.getSeasonName();
+      var r = Math.random();
+      if (s === "Winter") {
+        if (r < 0.55) return "frost";
+        if (r < 0.8) return "windy";
+        return "sunny";
+      }
+      if (s === "Summer") {
+        if (r < 0.72) return "sunny";
+        if (r < 0.9) return "rainy";
+        return "windy";
+      }
+      if (s === "Autumn") {
+        if (r < 0.4) return "sunny";
+        if (r < 0.68) return "rainy";
+        if (r < 0.9) return "windy";
+        return "frost";
+      }
+      if (r < 0.48) return "sunny";
+      if (r < 0.82) return "rainy";
+      return "windy";
+    },
+
+    getWeatherLabel: function (cond) {
+      if (cond === "rainy") return "Rainy";
+      if (cond === "windy") return "Windy";
+      if (cond === "frost") return "Frost";
+      return "Sunny";
+    },
+
+    advanceDay: function () {
+      var st = DF.State.get();
+      var finishedDay = st.time.day;
+      var seasonName = this.getSeasonName();
+      var summary = DF.Economy.closeDaySummary(finishedDay, seasonName);
+
+      // PHASE11_SEASONS: Advance day, season, and year
+      st.time.day += 1;
+      st.time.minutes = 360;
+      var daysPer = DF.Data.SEASON_CONFIG.daysPerSeason;
+      if (st.time.day > daysPer) {
+        st.time.day = 1;
+        st.time.seasonIndex = (st.time.seasonIndex + 1) % DF.Data.SEASONS.length;
+        if (st.time.seasonIndex === 0) {
+          st.time.year += 1;
+        }
+        if (DF.Renderer) DF.Renderer.invalidateCache();
+      }
+
+      // Winter hayloft auto-forage if barn hay is low
+      if (this.getSeasonName() === "Winter" && st.barn && st.barn.hay < 40 && (st.inventory.hayBales || 0) > 0) {
+        st.inventory.hayBales -= 1;
+        st.barn.hay = Math.min(100, st.barn.hay + 50);
+      }
+
+      // Age all animals by 1 day
+      for (var i = 0; i < st.animals.length; i++) {
+        st.animals[i].ageDays = (st.animals[i].ageDays || 1) + 1;
+      }
+
+      // Apply forecasted weather and roll tomorrow's forecast
+      var nextCond = (st.weather && st.weather.forecast) || this.rollCondition();
+      st.weather.condition = nextCond;
+      st.weather.raining = nextCond === "rainy";
+      st.weather.windy = nextCond === "windy";
+      st.weather.frost = nextCond === "frost";
+      st.weather.forecast = this.rollCondition();
+
+      // Frost check on unprotected planted plots
+      var frostNote = "";
+      if (st.weather.frost) {
+        if (st.fieldProtections && st.fieldProtections.frostCloth) {
+          frostNote = "Frost hit overnight, but your Frost Cloths kept every crop safe!";
+        } else {
+          var chilled = 0;
+          for (var p = 0; p < st.plots.length; p++) {
+            if (st.plots[p].state === "planted" && st.plots[p].stage < 3) {
+              st.plots[p].growProgress = Math.max(0, st.plots[p].growProgress - 20);
+              chilled++;
+            }
+          }
+          frostNote = chilled > 0 ? "Overnight frost slowed " + chilled + " unprotected crops." : "A crisp frost dusted the valley.";
+        }
+      } else if (st.weather.raining) {
+        frostNote = "Steady rain is watering your fields today. Keep cut hay dry!";
+      } else {
+        frostNote = "Today's weather: " + this.getWeatherLabel(nextCond) + ". Tomorrow's forecast: " + this.getWeatherLabel(st.weather.forecast) + ".";
+      }
+
+      summary.weatherNote = frostNote;
+      // PHASE12_FULL_MARKET_LEDGER
+      if (DF.Economy && DF.Economy.refreshOrders) {
+        DF.Economy.refreshOrders();
+      }
+      DF.State.markDirty();
+      if (DF.UI) {
+        DF.UI.refreshHUD();
+        DF.UI.showDaySummary(summary);
+      }
+    }
 
     // ANCHOR: weather_methods
   };

@@ -22,6 +22,8 @@
         <span id="hud-money" class="hud-pill hud-money" aria-live="polite">500 Coins</span>
         <span id="hud-pantry" class="hud-pill" aria-live="polite">Eggs: 0 · Feed: 6</span>
         <!-- PHASE4_HEN_CARE_STALL -->
+        <span id="hud-weather" class="hud-pill" aria-live="polite">Sunny · Next: Sunny</span>
+        <!-- PHASE10_DAY_WEATHER_FINANCE -->
         <!-- ANCHOR: hud_top_stats -->
       </div>
 
@@ -36,6 +38,14 @@
           Light: Dawn
         </button>
         <!-- PHASE2_SCENERY_LIGHTING -->
+        <button id="btn-open-market" class="hud-btn btn-gold" type="button" aria-label="Open Village Market and Ledger">
+          Market
+        </button>
+        <!-- PHASE12_FULL_MARKET_LEDGER -->
+        <button id="btn-open-village" class="hud-btn" type="button" aria-label="Open Village and Story">
+          Village
+        </button>
+        <!-- PHASE15_VILLAGERS_STORY -->
         <!-- ANCHOR: hud_top_actions -->
       </div>
     </header>
@@ -79,6 +89,80 @@
       <button class="hud-btn tool-btn" data-tool="protect" type="button">Protect</button>
       <button class="hud-btn tool-btn" data-tool="harvest" type="button">Harvest</button>
     </nav>
+
+    <!-- PHASE10_DAY_WEATHER_FINANCE: Daily Financial Summary Modal -->
+    <div id="day-summary-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="summary-title">
+      <div class="modal-card">
+        <h2 id="summary-title">End of Day Summary</h2>
+        <p id="summary-subtitle" class="inspector-sub"></p>
+        <div id="summary-rows" class="summary-rows"></div>
+        <p id="summary-weather-note" class="inspector-body"></p>
+        <div class="modal-actions">
+          <button id="btn-close-summary" class="hud-btn btn-gold" type="button">Start New Day</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PHASE12_FULL_MARKET_LEDGER: Village Market & Ledger Modal -->
+    <div id="market-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="market-modal-title">
+      <div class="modal-card modal-wide">
+        <div class="inspector-header">
+          <div>
+            <h2 id="market-modal-title">Dawnfield Village Market</h2>
+            <p id="market-modal-sub" class="inspector-sub">Seasonal prices, village orders, odd jobs &amp; farm ledger</p>
+          </div>
+          <button id="btn-close-market" class="hud-btn icon-btn" type="button" aria-label="Close Market">×</button>
+        </div>
+        <div class="market-tabs" role="tablist">
+          <button class="hud-btn market-tab active" data-tab="sell" type="button">Sell &amp; Cart</button>
+          <button class="hud-btn market-tab" data-tab="orders" type="button">Orders &amp; Jobs</button>
+          <button class="hud-btn market-tab" data-tab="ledger" type="button">Ledger</button>
+        </div>
+        <div id="market-tab-body" class="market-tab-body"></div>
+      </div>
+    </div>
+
+    <!-- PHASE13_DAIRY_KITCHEN: Dairy & Kitchen Modal -->
+    <div id="kitchen-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="kitchen-modal-title">
+      <div class="modal-card modal-wide">
+        <div class="inspector-header">
+          <div>
+            <h2 id="kitchen-modal-title">Farmhouse Dairy &amp; Kitchen</h2>
+            <p class="inspector-sub">Churn butter, age cheese &amp; bake artisan goods for higher profits</p>
+          </div>
+          <button id="btn-close-kitchen" class="hud-btn icon-btn" type="button" aria-label="Close Kitchen">×</button>
+        </div>
+        <div id="kitchen-body" class="market-tab-body"></div>
+      </div>
+    </div>
+
+    <!-- PHASE14_BUILDINGS_UPGRADES: Farm Repairs & Upgrades Modal -->
+    <div id="upgrades-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="upgrades-modal-title">
+      <div class="modal-card modal-wide">
+        <div class="inspector-header">
+          <div>
+            <h2 id="upgrades-modal-title">Farm Repairs &amp; Upgrades</h2>
+            <p class="inspector-sub">Restore your grandparents' homestead, tools, machinery &amp; land</p>
+          </div>
+          <button id="btn-close-upgrades" class="hud-btn icon-btn" type="button" aria-label="Close Upgrades">×</button>
+        </div>
+        <div id="upgrades-body" class="market-tab-body"></div>
+      </div>
+    </div>
+
+    <!-- PHASE15_VILLAGERS_STORY: Villagers & Story Modal -->
+    <div id="village-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="village-modal-title">
+      <div class="modal-card modal-wide">
+        <div class="inspector-header">
+          <div>
+            <h2 id="village-modal-title">Dawnfield Village &amp; Story</h2>
+            <p class="inspector-sub">Neighbors who knew your grandparents &amp; restoration milestones</p>
+          </div>
+          <button id="btn-close-village" class="hud-btn icon-btn" type="button" aria-label="Close Village">×</button>
+        </div>
+        <div id="village-body" class="market-tab-body"></div>
+      </div>
+    </div>
 
     <!-- ANCHOR: modals_container -->
   </div>

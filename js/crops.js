@@ -59,7 +59,9 @@
         var cfg = DF.Data.HAY_CONFIG;
         var raining = DF.Weather && DF.Weather.isRaining && DF.Weather.isRaining();
 
-        if (m.stage === "growing") {
+        // PHASE11_SEASONS: Meadow rests during Winter
+        var curSeason = DF.Weather ? DF.Weather.getSeasonName() : "Spring";
+        if (m.stage === "growing" && curSeason !== "Winter") {
           m.progress = Math.min(100, m.progress + (100 / cfg.regrowSeconds) * dt);
           if (m.progress >= 100) {
             m.stage = "ready";
@@ -94,8 +96,9 @@
 
       for (var i = 0; i < plots.length; i++) {
         var p = plots[i];
-        if (isRain) {
-          p.moisture = Math.min(100, p.moisture + dt * 6);
+        // PHASE14_BUILDINGS_UPGRADES: Automatic sprinklers
+        if (isRain || (stC.upgrades && stC.upgrades.sprinklers)) {
+          p.moisture = Math.min(100, p.moisture + dt * 8);
         } else if (p.moisture > 10) {
           p.moisture = Math.max(10, p.moisture - dt * 0.45);
         }
@@ -245,6 +248,9 @@
         if (plot.state === "fallow") {
           plot.state = "ploughed";
           plot.weeds = false;
+          if (st.upgrades && st.upgrades.steelTools) {
+            plot.fertility = Math.min(100, plot.fertility + 8);
+          }
           DF.State.markDirty();
           return { ok: true, msg: "Ploughed soil." };
         }
@@ -265,6 +271,11 @@
         var sId = seedId || st.selectedSeed || "wheat";
         var spec = DF.Data.CROPS[sId];
         if (!spec || spec.isOrchard) return { ok: false };
+        // PHASE11_SEASONS: Check planting season
+        var sowSeason = DF.Weather ? DF.Weather.getSeasonName() : "Spring";
+        if (spec.seasons && spec.seasons.indexOf(sowSeason) === -1) {
+          return { ok: false, wrongSeason: true, name: spec.name, seasons: spec.seasons, current: sowSeason };
+        }
         if ((inv.seeds[sId] || 0) <= 0) return { ok: false, noSeeds: true };
         inv.seeds[sId] -= 1;
         plot.state = "planted";
@@ -492,6 +503,56 @@
       st[prop] = cur + 1;
       DF.State.markDirty();
       return { ok: true, level: st[prop], cap: this.getStorageCapacity(kind) };
+    },
+
+    // PHASE14_BUILDINGS_UPGRADES
+    expandLand: function () {
+      var st = DF.State.get();
+      var grid = DF.Data.CROP_GRID;
+      if (st.plots.length >= grid.cols * (grid.rows + 2)) return;
+      for (var r = grid.rows; r < grid.rows + 2; r++) {
+        for (var c = 0; c < grid.cols; c++) {
+          st.plots.push({
+            id: "plot_" + r + "_" + c,
+            row: r,
+            col: c,
+            x: grid.originX + c * (grid.tileSize + grid.gap),
+            y: grid.originY + r * (grid.tileSize + grid.gap),
+            size: grid.tileSize,
+            state: "fallow",
+            moisture: 55,
+            fertility: 80,
+            cropId: null,
+            stage: 0,
+            growProgress: 0,
+            weeds: false,
+            fertilised: false,
+            lastFamily: null,
+            threat: null
+          });
+        }
+      }
+      DF.State.markDirty();
+    },
+
+    tractorPloughAll: function () {
+      var plots = DF.State.get().plots;
+      var count = 0;
+      for (var i = 0; i < plots.length; i++) {
+        var res = this.applyToolToPlot(plots[i], "plough");
+        if (res.ok) count++;
+      }
+      return count;
+    },
+
+    tractorHarvestAll: function () {
+      var plots = DF.State.get().plots;
+      var count = 0;
+      for (var i = 0; i < plots.length; i++) {
+        var res = this.applyToolToPlot(plots[i], "harvest");
+        if (res.ok) count += (res.qty || 1);
+      }
+      return count;
     }
 
     // ANCHOR: crops_methods

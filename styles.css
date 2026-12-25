@@ -331,4 +331,127 @@ body.gfx-low #field-toolbar {
   box-shadow: none;
 }
 
+/* PHASE10_DAY_WEATHER_FINANCE */
+.modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 19, 12, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 40;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-card {
+  width: min(380px, 100%);
+  background: var(--panel-bg);
+  border: 1px solid var(--accent-gold);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: var(--shadow-soft);
+}
+
+.modal-card h2 {
+  margin: 0;
+  color: var(--accent-gold);
+  font-size: 1.15rem;
+}
+
+.summary-rows {
+  margin: 14px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.94rem;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(109, 127, 89, 0.35);
+}
+
+.summary-row.total {
+  font-weight: 700;
+  color: var(--accent-gold);
+  border-bottom: none;
+  padding-top: 2px;
+}
+
+.modal-actions {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+body.gfx-low .modal-card {
+  box-shadow: none;
+}
+
+/* PHASE12_FULL_MARKET_LEDGER */
+.modal-wide {
+  width: min(540px, 100%);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.market-tabs {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.market-tab.active {
+  background: #5b823c;
+  border-color: var(--accent-gold);
+}
+
+.market-tab-body {
+  margin-top: 12px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.market-card {
+  background: rgba(20, 26, 17, 0.72);
+  border: 1px solid rgba(109, 127, 89, 0.55);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.market-card-info {
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.market-card-info strong {
+  color: var(--accent-gold);
+}
+
+.market-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  background: rgba(110, 163, 78, 0.25);
+  border: 1px solid var(--accent-green);
+  color: var(--text-main);
+}
+
 /* ANCHOR: css_extra */

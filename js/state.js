@@ -89,7 +89,9 @@
         // PHASE9A_FIELD_CROPS
         compost: 5,
         seeds: { wheat: 8, carrot: 6, alfalfa: 6, strawberry: 4 },
-        harvest: {}
+        harvest: {},
+        // PHASE13_DAIRY_KITCHEN
+        crafted: {}
       },
       pond: {
         shelterBuilt: false,
@@ -144,7 +146,40 @@
         barnLevel: 1,
         cellarLevel: 1
       },
-      rareSeeds: 0
+      rareSeeds: 0,
+      // PHASE10_DAY_WEATHER_FINANCE
+      weather: {
+        condition: "sunny",
+        raining: false,
+        windy: false,
+        frost: false,
+        forecast: "sunny"
+      },
+      finance: {
+        todayIncome: 0,
+        todayExpense: 0,
+        history: []
+      },
+      // PHASE12_FULL_MARKET_LEDGER
+      market: {
+        orders: []
+      },
+      // PHASE14_BUILDINGS_UPGRADES
+      upgrades: {
+        steelTools: false,
+        coopExpanded: false,
+        farmhouseRepaired: false,
+        barnExpanded: false,
+        sprinklers: false,
+        landExpanded: false,
+        tractor: false
+      },
+      // PHASE15_VILLAGERS_STORY
+      story: {
+        claimedChapters: {},
+        friendship: { clara: 1, arthur: 1, meera: 1, sam: 1 },
+        completedRequests: {}
+      }
       // ANCHOR: state_fields
     };
   }

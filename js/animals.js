@@ -836,7 +836,9 @@
       }
       // PHASE7D_BEES_HIVES: Apiary care & honey production
       var ap = DF.State.get().apiary;
-      if (ap && ap.built && ap.hives > 0) {
+      // PHASE11_SEASONS: Bees rest during Winter
+      var isWinter = DF.Weather && DF.Weather.getSeasonName() === "Winter";
+      if (ap && ap.built && ap.hives > 0 && !isWinter) {
         var bCfg = DF.Data.BEE_CONFIG;
         ap.care = Math.max(0, ap.care - dt * 0.08);
         if (ap.care > 10 && ap.honey < ap.hives * 3) {

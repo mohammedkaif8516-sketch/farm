@@ -104,6 +104,92 @@
         });
       }
 
+      // PHASE10_DAY_WEATHER_FINANCE
+      els.weather = document.getElementById("hud-weather");
+      els.summaryModal = document.getElementById("day-summary-modal");
+      els.summaryTitle = document.getElementById("summary-title");
+      els.summarySub = document.getElementById("summary-subtitle");
+      els.summaryRows = document.getElementById("summary-rows");
+      els.summaryWeather = document.getElementById("summary-weather-note");
+      els.btnCloseSummary = document.getElementById("btn-close-summary");
+      if (els.btnCloseSummary) {
+        els.btnCloseSummary.addEventListener("click", function () {
+          DF.Audio.playClick(540);
+          DF.UI.hideDaySummary();
+        });
+      }
+
+      // PHASE12_FULL_MARKET_LEDGER
+      els.btnOpenMarket = document.getElementById("btn-open-market");
+      els.marketModal = document.getElementById("market-modal");
+      els.btnCloseMarket = document.getElementById("btn-close-market");
+      els.marketTabBody = document.getElementById("market-tab-body");
+      els.marketTabs = document.querySelectorAll("#market-modal .market-tab");
+      DF.UI._marketTab = "sell";
+      if (els.btnOpenMarket) {
+        els.btnOpenMarket.addEventListener("click", function () {
+          DF.Audio.playClick(540);
+          DF.UI.openMarketModal("sell");
+        });
+      }
+      if (els.btnCloseMarket) {
+        els.btnCloseMarket.addEventListener("click", function () {
+          DF.Audio.playClick(420);
+          DF.UI.closeMarketModal();
+        });
+      }
+      if (els.marketTabs) {
+        for (var mt = 0; mt < els.marketTabs.length; mt++) {
+          (function (tBtn) {
+            tBtn.addEventListener("click", function () {
+              DF.UI._marketTab = tBtn.getAttribute("data-tab");
+              DF.Audio.playClick(500);
+              DF.UI.renderMarketModal();
+            });
+          })(els.marketTabs[mt]);
+        }
+      }
+
+      // PHASE13_DAIRY_KITCHEN
+      els.kitchenModal = document.getElementById("kitchen-modal");
+      els.kitchenBody = document.getElementById("kitchen-body");
+      els.btnCloseKitchen = document.getElementById("btn-close-kitchen");
+      if (els.btnCloseKitchen) {
+        els.btnCloseKitchen.addEventListener("click", function () {
+          DF.Audio.playClick(420);
+          DF.UI.closeKitchenModal();
+        });
+      }
+
+      // PHASE14_BUILDINGS_UPGRADES
+      els.upgradesModal = document.getElementById("upgrades-modal");
+      els.upgradesBody = document.getElementById("upgrades-body");
+      els.btnCloseUpgrades = document.getElementById("btn-close-upgrades");
+      if (els.btnCloseUpgrades) {
+        els.btnCloseUpgrades.addEventListener("click", function () {
+          DF.Audio.playClick(420);
+          DF.UI.closeUpgradesModal();
+        });
+      }
+
+      // PHASE15_VILLAGERS_STORY
+      els.btnOpenVillage = document.getElementById("btn-open-village");
+      els.villageModal = document.getElementById("village-modal");
+      els.villageBody = document.getElementById("village-body");
+      els.btnCloseVillage = document.getElementById("btn-close-village");
+      if (els.btnOpenVillage) {
+        els.btnOpenVillage.addEventListener("click", function () {
+          DF.Audio.playClick(540);
+          DF.UI.openVillageModal();
+        });
+      }
+      if (els.btnCloseVillage) {
+        els.btnCloseVillage.addEventListener("click", function () {
+          DF.Audio.playClick(420);
+          DF.UI.closeVillageModal();
+        });
+      }
+
       // ANCHOR: ui_init_bindings
       this.refreshHUD();
     },
@@ -144,9 +230,19 @@
           if (sp.isOrchard) continue;
           var opt = document.createElement("option");
           opt.value = sp.id;
-          opt.textContent = sp.name + " (" + (seeds[sp.id] || 0) + ")";
+          // PHASE11_SEASONS
+          var uiSeason = DF.Weather ? DF.Weather.getSeasonName() : "Spring";
+          var inSeason = sp.seasons && sp.seasons.indexOf(uiSeason) !== -1;
+          opt.textContent = sp.name + " (" + (seeds[sp.id] || 0) + ")" + (inSeason ? " ★" : " [" + sp.seasons[0] + "]");
           if (sp.id === curVal) opt.selected = true;
           els.seedSelect.appendChild(opt);
+        }
+      }
+      // PHASE10_DAY_WEATHER_FINANCE
+      if (els.weather) {
+        var wState = DF.State.get().weather;
+        if (wState) {
+          els.weather.textContent = DF.Weather.getWeatherLabel(wState.condition) + " · Next: " + DF.Weather.getWeatherLabel(wState.forecast);
         }
       }
       // ANCHOR: ui_refresh_hud
@@ -1200,6 +1296,65 @@
         }
       }
 
+      // PHASE10_DAY_WEATHER_FINANCE
+      if (selection.type === "zone" && selection.id === "farmhouse") {
+        var fin = DF.State.get().finance;
+        els.inspectorBody.textContent =
+          "Today's Income: +" + Math.round(fin.todayIncome) + "c · Expenses: -" + Math.round(fin.todayExpense) + "c. Rest for the night to start a fresh morning.";
+        addBtn("Sleep to Next Morning", "btn-gold", function () {
+          DF.Audio.playClick(520);
+          DF.UI.hideInspector();
+          DF.Weather.advanceDay();
+        }, false);
+      }
+
+      // PHASE12_FULL_MARKET_LEDGER
+      if (selection.type === "zone" && selection.id === "market_gate") {
+        addBtn("Open Full Market & Ledger", "btn-gold", function () {
+          DF.Audio.playClick(560);
+          DF.UI.openMarketModal("sell");
+        }, false);
+      }
+
+      // PHASE13_DAIRY_KITCHEN
+      if (selection.type === "zone" && (selection.id === "farmhouse" || selection.id === "barn" || selection.id === "cellar")) {
+        var cSum = DF.Economy.getCraftedSummary();
+        addBtn("Dairy & Kitchen" + (cSum.count > 0 ? " (" + cSum.count + ")" : ""), "btn-primary", function () {
+          DF.Audio.playClick(540);
+          DF.UI.openKitchenModal();
+        }, false);
+      }
+
+      // PHASE14_BUILDINGS_UPGRADES
+      if (selection.type === "zone" && selection.id === "farmhouse") {
+        addBtn("Repairs & Upgrades", "btn-primary", function () {
+          DF.Audio.playClick(540);
+          DF.UI.openUpgradesModal();
+        }, false);
+      } else if (selection.type === "zone" && selection.id === "crops") {
+        if (DF.State.get().upgrades && DF.State.get().upgrades.tractor) {
+          addBtn("Tractor: Plough All", "btn-primary", function () {
+            var n = DF.Crops.tractorPloughAll();
+            DF.Audio.playClick(500);
+            DF.UI.showToast(n > 0 ? "Tractor ploughed " + n + " plots!" : "No fallow plots to plough.");
+          }, false);
+          addBtn("Tractor: Harvest All", "btn-gold", function () {
+            var n = DF.Crops.tractorHarvestAll();
+            DF.Audio.playClick(640);
+            DF.UI.refreshHUD();
+            DF.UI.showToast(n > 0 ? "Tractor harvested " + n + " crops!" : "No ripe crops ready yet.");
+          }, false);
+        }
+      }
+
+      // PHASE15_VILLAGERS_STORY
+      if (selection.type === "zone" && selection.id === "farmhouse") {
+        addBtn("Village & Story", "", function () {
+          DF.Audio.playClick(540);
+          DF.UI.openVillageModal();
+        }, false);
+      }
+
       // ANCHOR: ui_inspector_render
       els.inspector.classList.remove("hidden");
     },
@@ -1219,6 +1374,361 @@
           toast.parentNode.removeChild(toast);
         }
       }, 2200);
+    },
+
+    // PHASE10_DAY_WEATHER_FINANCE
+    showDaySummary: function (summary) {
+      if (!els.summaryModal || !summary) return;
+      els.summaryTitle.textContent = summary.season + " · Day " + summary.day + " Complete";
+      els.summarySub.textContent = "Daily Financial Summary";
+      var sign = summary.profit >= 0 ? "+" : "";
+      els.summaryRows.innerHTML =
+        "<div class=\"summary-row\"><span>Income</span><span>+" + summary.income + " Coins</span></div>" +
+        "<div class=\"summary-row\"><span>Expenses</span><span>-" + summary.expense + " Coins</span></div>" +
+        "<div class=\"summary-row total\"><span>Net Profit</span><span>" + sign + summary.profit + " Coins</span></div>" +
+        "<div class=\"summary-row\"><span>Farm Balance</span><span>" + summary.balance + " Coins</span></div>";
+      els.summaryWeather.textContent = summary.weatherNote || "";
+      els.summaryModal.classList.remove("hidden");
+    },
+
+    hideDaySummary: function () {
+      if (els.summaryModal) {
+        els.summaryModal.classList.add("hidden");
+      }
+    },
+
+    // PHASE12_FULL_MARKET_LEDGER
+    openMarketModal: function (tab) {
+      if (!els.marketModal) return;
+      if (tab) this._marketTab = tab;
+      this.renderMarketModal();
+      els.marketModal.classList.remove("hidden");
+    },
+
+    closeMarketModal: function () {
+      if (els.marketModal) {
+        els.marketModal.classList.add("hidden");
+      }
+    },
+
+    renderMarketModal: function () {
+      if (!els.marketTabBody) return;
+      var tab = this._marketTab || "sell";
+      for (var i = 0; i < els.marketTabs.length; i++) {
+        els.marketTabs[i].classList.toggle("active", els.marketTabs[i].getAttribute("data-tab") === tab);
+      }
+      els.marketTabBody.innerHTML = "";
+
+      var makeCard = function (html, btnLabel, btnCls, onClick, disabled) {
+        var card = document.createElement("div");
+        card.className = "market-card";
+        var info = document.createElement("div");
+        info.className = "market-card-info";
+        info.innerHTML = html;
+        card.appendChild(info);
+        if (btnLabel) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "hud-btn" + (btnCls ? " " + btnCls : "");
+          b.textContent = btnLabel;
+          if (disabled) b.disabled = true;
+          b.addEventListener("click", onClick);
+          card.appendChild(b);
+        }
+        els.marketTabBody.appendChild(card);
+      };
+
+      if (tab === "sell") {
+        var sum = DF.Economy.getAllSellableSummary();
+        var season = DF.Weather.getSeasonName();
+        var cM = Math.round(DF.Economy.getSeasonalMultiplier("crops") * 100);
+        var dM = Math.round(DF.Economy.getSeasonalMultiplier("dairy") * 100);
+        var wM = Math.round(DF.Economy.getSeasonalMultiplier("wool") * 100);
+        var hM = Math.round(DF.Economy.getSeasonalMultiplier("honey") * 100);
+        makeCard(
+          "<strong>" + season + " Market Rates</strong><br>" +
+          "Crops: " + cM + "% · Dairy/Eggs: " + dM + "% · Wool: " + wM + "% · Honey: " + hM + "%" +
+          (sum.cartBonus ? "<br><span class=\"market-badge\">Horse Cart Hitched (+15% Bonus!)</span>" : "<br>Tip: Hitch Chestnut's cart at the Stable for +15% sales!"),
+          null
+        );
+        makeCard(
+          "<strong>Bulk Farm Sale</strong><br>All Eggs, Milk, Wool, Honey, Hay, Crops &amp; Kitchen Goods (" + sum.totalCount + " items)",
+          "Sell All (+" + sum.totalValue + "c)",
+          "btn-gold",
+          function () {
+            var res = DF.Economy.sellAllFarmGoods();
+            if (res.count > 0) {
+              DF.Audio.playClick(680);
+              DF.UI.refreshHUD();
+              DF.UI.renderMarketModal();
+              DF.UI.showToast("Sold " + res.count + " goods for " + res.earned + " Coins" + (res.cartBonus ? " (incl. +15% Cart Bonus)!" : "!"));
+            }
+          },
+          sum.totalCount === 0
+        );
+      } else if (tab === "orders") {
+        var orders = (DF.State.get().market && DF.State.get().market.orders) || [];
+        for (var oi = 0; oi < orders.length; oi++) {
+          (function (ord) {
+            var ready = DF.Economy.canFulfillOrder(ord);
+            var pay = Math.round(ord.reward * DF.Economy.getCartMultiplier());
+            makeCard(
+              "<strong>" + ord.title + "</strong><br>Needs " + ord.qty + " " + ord.label,
+              "Deliver (+" + pay + "c)",
+              "btn-gold",
+              function () {
+                var res = DF.Economy.fulfillOrder(ord.id);
+                if (res.ok) {
+                  DF.Audio.playClick(680);
+                  DF.UI.refreshHUD();
+                  DF.UI.renderMarketModal();
+                  DF.UI.showToast("Fulfilled " + res.title + " order for +" + res.earned + " Coins!");
+                }
+              },
+              !ready
+            );
+          })(orders[oi]);
+        }
+        var jobs = [
+          { name: "Mend Market Lane", pay: 12 },
+          { name: "Stack Village Firewood", pay: 14 },
+          { name: "Deliver Village Mail", pay: 15 }
+        ];
+        for (var ji = 0; ji < jobs.length; ji++) {
+          (function (job) {
+            makeCard(
+              "<strong>Odd Job: " + job.name + "</strong><br>Free village chore — always available",
+              "Do Job (+" + job.pay + "c)",
+              "btn-primary",
+              function () {
+                DF.Economy.doNamedOddJob(job.pay);
+                DF.Audio.playClick(580);
+                DF.UI.refreshHUD();
+                DF.UI.renderMarketModal();
+                DF.UI.showToast(job.name + " complete! +" + job.pay + " Coins.");
+              },
+              false
+            );
+          })(jobs[ji]);
+        }
+      } else {
+        var fin = DF.State.get().finance;
+        var tInc = Math.round(fin.todayIncome || 0);
+        var tExp = Math.round(fin.todayExpense || 0);
+        var tProf = tInc - tExp;
+        makeCard(
+          "<strong>Today (" + DF.Weather.getSeasonName() + " Day " + DF.State.get().time.day + ")</strong><br>" +
+          "Income: +" + tInc + "c · Expenses: -" + tExp + "c · Net: " + (tProf >= 0 ? "+" : "") + tProf + "c",
+          null
+        );
+        if (!fin.history || fin.history.length === 0) {
+          makeCard("No past days recorded yet. Sleep at the Farmhouse to close your first day!", null);
+        } else {
+          for (var hi = 0; hi < fin.history.length; hi++) {
+            var row = fin.history[hi];
+            makeCard(
+              "<strong>" + row.season + " · Day " + row.day + "</strong><br>" +
+              "+" + row.income + "c in · -" + row.expense + "c out · Net " + (row.profit >= 0 ? "+" : "") + row.profit + "c (Bal: " + row.balance + "c)",
+              null
+            );
+          }
+        }
+      }
+    },
+
+    // PHASE13_DAIRY_KITCHEN
+    openKitchenModal: function () {
+      if (!els.kitchenModal) return;
+      this.renderKitchenModal();
+      els.kitchenModal.classList.remove("hidden");
+    },
+
+    closeKitchenModal: function () {
+      if (els.kitchenModal) {
+        els.kitchenModal.classList.add("hidden");
+      }
+    },
+
+    renderKitchenModal: function () {
+      if (!els.kitchenBody) return;
+      els.kitchenBody.innerHTML = "";
+      var crafted = DF.State.get().inventory.crafted || {};
+      var list = DF.Data.RECIPES || [];
+      for (var i = 0; i < list.length; i++) {
+        (function (rec) {
+          var ready = DF.Economy.canCraftRecipe(rec);
+          var owned = crafted[rec.id] || 0;
+          var card = document.createElement("div");
+          card.className = "market-card";
+          var info = document.createElement("div");
+          info.className = "market-card-info";
+          info.innerHTML =
+            "<strong>" + rec.name + "</strong> <span class=\"market-badge\">" + rec.category + "</span><br>" +
+            "Needs: " + rec.desc + " · Value: " + rec.sellPrice + "c · Owned: " + owned;
+          card.appendChild(info);
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "hud-btn btn-gold";
+          btn.textContent = "Craft";
+          if (!ready) btn.disabled = true;
+          btn.addEventListener("click", function () {
+            var res = DF.Economy.craftRecipe(rec.id);
+            if (res.ok) {
+              DF.Audio.playClick(640);
+              DF.UI.refreshHUD();
+              DF.UI.renderKitchenModal();
+              DF.UI.showToast("Crafted " + res.name + "! (Worth " + res.sellPrice + "c)");
+            }
+          });
+          card.appendChild(btn);
+          els.kitchenBody.appendChild(card);
+        })(list[i]);
+      }
+    },
+
+    // PHASE14_BUILDINGS_UPGRADES
+    openUpgradesModal: function () {
+      if (!els.upgradesModal) return;
+      this.renderUpgradesModal();
+      els.upgradesModal.classList.remove("hidden");
+    },
+
+    closeUpgradesModal: function () {
+      if (els.upgradesModal) {
+        els.upgradesModal.classList.add("hidden");
+      }
+    },
+
+    renderUpgradesModal: function () {
+      if (!els.upgradesBody) return;
+      els.upgradesBody.innerHTML = "";
+      var upg = DF.State.get().upgrades || {};
+      var list = DF.Data.UPGRADES || [];
+      var coins = DF.Economy.getMoney();
+      for (var i = 0; i < list.length; i++) {
+        (function (item) {
+          var owned = !!upg[item.id];
+          var card = document.createElement("div");
+          card.className = "market-card";
+          var info = document.createElement("div");
+          info.className = "market-card-info";
+          info.innerHTML =
+            "<strong>" + item.name + "</strong> <span class=\"market-badge\">" + item.category + "</span><br>" + item.desc;
+          card.appendChild(info);
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "hud-btn " + (owned ? "" : "btn-gold");
+          btn.textContent = owned ? "Owned" : "Buy (" + item.cost + "c)";
+          if (owned || coins < item.cost) btn.disabled = true;
+          btn.addEventListener("click", function () {
+            var res = DF.Economy.buyUpgrade(item.id);
+            if (res.ok) {
+              DF.Audio.playClick(660);
+              DF.UI.refreshHUD();
+              DF.UI.renderUpgradesModal();
+              DF.UI.showToast("Completed: " + res.name + "!");
+            } else {
+              DF.UI.showToast(res.reason);
+            }
+          });
+          card.appendChild(btn);
+          els.upgradesBody.appendChild(card);
+        })(list[i]);
+      }
+    }
+
+    // PHASE15_VILLAGERS_STORY
+    openVillageModal: function () {
+      if (!els.villageModal) return;
+      this.renderVillageModal();
+      els.villageModal.classList.remove("hidden");
+    },
+
+    closeVillageModal: function () {
+      if (els.villageModal) {
+        els.villageModal.classList.add("hidden");
+      }
+    },
+
+    renderVillageModal: function () {
+      if (!els.villageBody) return;
+      els.villageBody.innerHTML = "";
+      var st = DF.State.get();
+      var story = st.story || { claimedChapters: {}, friendship: {}, completedRequests: {} };
+
+      // 1. Restoration Story Chapters
+      var chs = DF.Data.STORY_CHAPTERS || [];
+      for (var c = 0; c < chs.length; c++) {
+        (function (ch) {
+          var claimed = !!story.claimedChapters[ch.id];
+          var ready = !claimed && DF.Economy.isStoryChapterReady(ch.id);
+          var card = document.createElement("div");
+          card.className = "market-card";
+          var info = document.createElement("div");
+          info.className = "market-card-info";
+          info.innerHTML =
+            "<strong>" + ch.title + "</strong>" + (claimed ? " <span class=\"market-badge\">Complete</span>" : "") + "<br>" +
+            (claimed ? ch.note : ch.goal + " (Reward: +" + ch.reward + "c)");
+          card.appendChild(info);
+          if (!claimed) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "hud-btn btn-gold";
+            btn.textContent = ready ? "Claim +" + ch.reward + "c" : "In Progress";
+            if (!ready) btn.disabled = true;
+            btn.addEventListener("click", function () {
+              var res = DF.Economy.claimStoryChapter(ch.id);
+              if (res.ok) {
+                DF.Audio.playClick(680);
+                DF.UI.refreshHUD();
+                DF.UI.renderVillageModal();
+                DF.UI.showToast(res.title + " complete! +" + res.reward + " Coins!");
+              }
+            });
+            card.appendChild(btn);
+          }
+          els.villageBody.appendChild(card);
+        })(chs[c]);
+      }
+
+      // 2. Dawnfield Villagers & Requests
+      var vils = DF.Data.VILLAGERS || [];
+      for (var i = 0; i < vils.length; i++) {
+        (function (v) {
+          var hearts = story.friendship[v.id] || 1;
+          var done = !!story.completedRequests[v.id];
+          var canDo = !done && DF.Economy.canFulfillVillagerRequest(v);
+          var heartStr = "";
+          for (var h = 0; h < 5; h++) heartStr += h < hearts ? "♥" : "♡";
+          var card = document.createElement("div");
+          card.className = "market-card";
+          var info = document.createElement("div");
+          info.className = "market-card-info";
+          info.innerHTML =
+            "<strong>" + v.name + "</strong> · " + v.role + " <span class=\"market-badge\">" + heartStr + "</span><br>" +
+            "\"" + v.story + "\"<br>" +
+            (done ? "Request fulfilled — thank you!" : "Request: " + v.reqLabel + " (+" + v.reward + "c)");
+          card.appendChild(info);
+          if (!done) {
+            var rBtn = document.createElement("button");
+            rBtn.type = "button";
+            rBtn.className = "hud-btn btn-gold";
+            rBtn.textContent = "Give (+" + v.reward + "c)";
+            if (!canDo) rBtn.disabled = true;
+            rBtn.addEventListener("click", function () {
+              var res = DF.Economy.fulfillVillagerRequest(v.id);
+              if (res.ok) {
+                DF.Audio.playClick(680);
+                DF.UI.refreshHUD();
+                DF.UI.renderVillageModal();
+                DF.UI.showToast(res.name + " is thrilled! +" + res.reward + " Coins & +2 Friendship!");
+              }
+            });
+            card.appendChild(rBtn);
+          }
+          els.villageBody.appendChild(card);
+        })(vils[i]);
+      }
     }
 
     // ANCHOR: ui_methods

@@ -481,6 +481,9 @@
         if (res.harvested) {
           DF.UI.showToast("Harvested " + res.qty + " " + res.grade + " " + res.name + (res.rotated ? " (Rotation Bonus!)" : "!"));
         }
+      // PHASE11_SEASONS
+      } else if (res.wrongSeason) {
+        DF.UI.showToast(res.name + " grows in " + res.seasons.join("/") + " (now " + res.current + ").");
       } else if (res.noSeeds) {
         DF.UI.showToast("Out of " + DF.Data.CROPS[st.selectedSeed].name + " seeds! Buy more at Market Road.");
       }
