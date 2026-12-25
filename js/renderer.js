@@ -1,0 +1,717 @@
+(function () {
+  "use strict";
+
+  var DF = (window.Dawnfield = window.Dawnfield || {});
+
+  var canvas = null;
+  var ctx = null;
+  var viewWidth = 0;
+  var viewHeight = 0;
+  var dpr = 1;
+
+  // Cached offscreen ground canvas
+  var groundCache = null;
+  var groundCacheMode = null;
+
+  // Deterministic grass tuft positions for High mode ambient sway
+  var grassTufts = [];
+
+  function buildGrassTufts() {
+    grassTufts = [];
+    var seed = 4219;
+    function nextRand() {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    }
+
+    var w = DF.Data.WORLD.WIDTH;
+    var h = DF.Data.WORLD.HEIGHT;
+    for (var i = 0; i < 140; i++) {
+      var gx = 80 + nextRand() * (w - 160);
+      var gy = 80 + nextRand() * (h - 160);
+      // Skip pond area
+      if (gx > 1840 && gx < 2180 && gy > 240 && gy < 500) {
+        continue;
+      }
+      grassTufts.push({
+        x: gx,
+        y: gy,
+        phase: nextRand() * Math.PI * 2,
+        scale: 0.75 + nextRand() * 0.5
+      });
+    }
+  }
+
+  // PHASE2_SCENERY_LIGHTING
+  function drawWoodPlanks(gctx, x, y, w, h, baseColor, grainColor, horizontal) {
+    gctx.fillStyle = baseColor;
+    gctx.fillRect(x, y, w, h);
+    gctx.strokeStyle = grainColor;
+    gctx.lineWidth = 1.5;
+    if (horizontal) {
+      for (var py = y + 10; py < y + h; py += 10) {
+        gctx.beginPath();
+        gctx.moveTo(x, py);
+        gctx.lineTo(x + w, py);
+        gctx.stroke();
+      }
+    } else {
+      for (var px = x + 12; px < x + w; px += 12) {
+        gctx.beginPath();
+        gctx.moveTo(px, y);
+        gctx.lineTo(px, y + h);
+        gctx.stroke();
+      }
+    }
+  }
+
+  function drawShingledRoof(gctx, x, y, w, h, topCol, botCol, ridgeCol) {
+    var mid = y + h * 0.5;
+    gctx.fillStyle = topCol;
+    gctx.fillRect(x, y, w, h * 0.5);
+    gctx.fillStyle = botCol;
+    gctx.fillRect(x, mid, w, h * 0.5);
+    gctx.strokeStyle = "rgba(0,0,0,0.16)";
+    gctx.lineWidth = 1;
+    for (var sy = y + 12; sy < y + h; sy += 12) {
+      gctx.beginPath();
+      gctx.moveTo(x, sy);
+      gctx.lineTo(x + w, sy);
+      gctx.stroke();
+    }
+    gctx.fillStyle = ridgeCol;
+    gctx.fillRect(x - 3, mid - 4, w + 6, 8);
+  }
+
+  function drawPostFence(gctx, x, y, w, h, step) {
+    gctx.strokeStyle = "#7a5837";
+    gctx.lineWidth = 4;
+    gctx.strokeRect(x, y, w, h);
+    gctx.fillStyle = "#4f3620";
+    for (var px = x; px <= x + w; px += step) {
+      gctx.fillRect(px - 3, y - 3, 6, 6);
+      gctx.fillRect(px - 3, y + h - 3, 6, 6);
+    }
+    for (var py = y; py <= y + h; py += step) {
+      gctx.fillRect(x - 3, py - 3, 6, 6);
+      gctx.fillRect(x + w - 3, py - 3, 6, 6);
+    }
+  }
+
+  function drawTreeCanopy(gctx, cx, cy, r, gfx) {
+    if (gfx.shadows) {
+      gctx.fillStyle = "rgba(18, 28, 12, 0.28)";
+      gctx.beginPath();
+      gctx.ellipse(cx + 10, cy + 12, r * 0.95, r * 0.78, 0, 0, Math.PI * 2);
+      gctx.fill();
+    }
+    gctx.fillStyle = "#365427";
+    gctx.beginPath();
+    gctx.arc(cx, cy, r, 0, Math.PI * 2);
+    gctx.fill();
+    gctx.fillStyle = "#486e33";
+    gctx.beginPath();
+    gctx.arc(cx - r * 0.22, cy - r * 0.18, r * 0.72, 0, Math.PI * 2);
+    gctx.fill();
+    if (gfx.shadows) {
+      gctx.fillStyle = "#628c44";
+      gctx.beginPath();
+      gctx.arc(cx - r * 0.34, cy - r * 0.32, r * 0.38, 0, Math.PI * 2);
+      gctx.fill();
+    }
+  }
+
+  function drawZonePlate(gctx, z) {
+    gctx.fillStyle = "rgba(22, 28, 19, 0.74)";
+    var pw = Math.min(z.w - 16, 215);
+    gctx.fillRect(z.x + 8, z.y + z.h - 32, pw, 24);
+    gctx.fillStyle = "#f4f1e6";
+    gctx.font = "600 13px system-ui, sans-serif";
+    gctx.textBaseline = "middle";
+    gctx.fillText(z.name, z.x + 15, z.y + z.h - 20);
+  }
+
+  function buildGroundCache(gfx) {
+    var world = DF.Data.WORLD;
+    if (!groundCache) {
+      groundCache = document.createElement("canvas");
+      groundCache.width = world.WIDTH;
+      groundCache.height = world.HEIGHT;
+    }
+    var gctx = groundCache.getContext("2d");
+
+    // Deterministic PRNG for organic terrain patches
+    var s = 9187;
+    function rand() {
+      s = (s * 1664525 + 1013904223) % 4294967296;
+      return s / 4294967296;
+    }
+
+    // 1. Base valley grass
+    gctx.fillStyle = "#5c7c3e";
+    gctx.fillRect(0, 0, world.WIDTH, world.HEIGHT);
+
+    // Soft organic meadow variation patches
+    for (var p = 0; p < 85; p++) {
+      var px = rand() * world.WIDTH;
+      var py = rand() * world.HEIGHT;
+      var rx = 70 + rand() * 160;
+      var ry = 50 + rand() * 120;
+      gctx.fillStyle = p % 2 === 0 ? "rgba(109, 143, 68, 0.38)" : "rgba(74, 102, 46, 0.28)";
+      gctx.beginPath();
+      gctx.ellipse(px, py, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+      gctx.fill();
+    }
+
+    // 2. Gravel & dirt farm roads with wheel ruts
+    gctx.fillStyle = "#b79e76";
+    gctx.fillRect(1140, 460, 120, 960);
+    gctx.fillRect(580, 560, 1240, 94);
+    gctx.fillRect(760, 650, 66, 280);
+
+    gctx.strokeStyle = "#9c835c";
+    gctx.lineWidth = 6;
+    gctx.beginPath();
+    gctx.moveTo(1176, 480); gctx.lineTo(1176, 1410);
+    gctx.moveTo(1224, 480); gctx.lineTo(1224, 1410);
+    gctx.moveTo(600, 592); gctx.lineTo(1800, 592);
+    gctx.moveTo(600, 622); gctx.lineTo(1800, 622);
+    gctx.stroke();
+
+    // Road pebbles
+    gctx.fillStyle = "#8a7554";
+    for (var pb = 0; pb < 90; pb++) {
+      var bx = 1148 + rand() * 104;
+      var by = 480 + rand() * 900;
+      gctx.fillRect(bx, by, 3, 2);
+    }
+
+    // 3. Render each zone with tailored scenery
+    var zones = DF.Data.ZONES;
+    for (var i = 0; i < zones.length; i++) {
+      var z = zones[i];
+
+      if (z.id === "farmhouse") {
+        if (gfx.shadows) {
+          gctx.fillStyle = "rgba(0,0,0,0.24)";
+          gctx.fillRect(z.x + 12, z.y + 14, z.w, z.h);
+        }
+        // Stone foundation & front porch
+        gctx.fillStyle = "#7a756b";
+        gctx.fillRect(z.x, z.y + z.h - 42, z.w, 42);
+        drawWoodPlanks(gctx, z.x + 12, z.y + z.h - 38, z.w - 24, 34, "#a67c52", "#7d5936", true);
+        // Main shingled roof
+        drawShingledRoof(gctx, z.x + 6, z.y + 8, z.w - 12, z.h - 48, "#6f4a32", "#593925", "#3f2718");
+        // Stone chimney
+        gctx.fillStyle = "#6e6a63";
+        gctx.fillRect(z.x + z.w - 64, z.y + 24, 34, 42);
+        gctx.fillStyle = "#3a3733";
+        gctx.fillRect(z.x + z.w - 57, z.y + 30, 20, 26);
+        // Porch steps
+        gctx.fillStyle = "#8a623e";
+        gctx.fillRect(z.x + z.w * 0.5 - 30, z.y + z.h - 4, 60, 14);
+      } else if (z.id === "coop") {
+        // Scratch yard dirt & straw
+        gctx.fillStyle = "#9c8257";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        gctx.fillStyle = "#c9ae6b";
+        for (var st = 0; st < 28; st++) {
+          gctx.fillRect(z.x + 18 + rand() * (z.w - 36), z.y + 110 + rand() * (z.h - 130), 12, 2);
+        }
+        // Timber coop structure
+        if (gfx.shadows) {
+          gctx.fillStyle = "rgba(0,0,0,0.22)";
+          gctx.fillRect(z.x + 28, z.y + 24, 150, 92);
+        }
+        drawShingledRoof(gctx, z.x + 20, z.y + 16, 150, 88, "#8c5c38", "#6f4628", "#4f301a");
+        // Chicken ramp
+        drawWoodPlanks(gctx, z.x + 76, z.y + 104, 34, 36, "#b58b59", "#805e38", true);
+        drawPostFence(gctx, z.x + 3, z.y + 3, z.w - 6, z.h - 6, 36);
+      } else if (z.id === "barn") {
+        // Clover pasture
+        gctx.fillStyle = "#6b8f43";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        // Barn building on left half
+        if (gfx.shadows) {
+          gctx.fillStyle = "rgba(0,0,0,0.25)";
+          gctx.fillRect(z.x + 22, z.y + 26, 220, 175);
+        }
+        drawShingledRoof(gctx, z.x + 14, z.y + 18, 220, 170, "#8f372e", "#732922", "#521c17");
+        // White barn ridge trim
+        gctx.strokeStyle = "#e8e2d5";
+        gctx.lineWidth = 3;
+        gctx.strokeRect(z.x + 16, z.y + 20, 216, 166);
+        // Water trough in pasture
+        gctx.fillStyle = "#6e553b";
+        gctx.fillRect(z.x + 300, z.y + 42, 74, 28);
+        gctx.fillStyle = "#4c89a6";
+        gctx.fillRect(z.x + 305, z.y + 47, 64, 18);
+        drawPostFence(gctx, z.x + 3, z.y + 3, z.w - 6, z.h - 6, 44);
+      } else if (z.id === "silo") {
+        var scx = z.x + z.w * 0.5;
+        var scy = z.y + z.h * 0.5;
+        if (gfx.shadows) {
+          gctx.fillStyle = "rgba(0,0,0,0.25)";
+          gctx.beginPath();
+          gctx.arc(scx + 10, scy + 12, 48, 0, Math.PI * 2);
+          gctx.fill();
+        }
+        gctx.fillStyle = "#8a9299";
+        gctx.beginPath();
+        gctx.arc(scx, scy, 48, 0, Math.PI * 2);
+        gctx.fill();
+        gctx.fillStyle = "#b0b8bf";
+        gctx.beginPath();
+        gctx.arc(scx - 8, scy - 8, 32, 0, Math.PI * 2);
+        gctx.fill();
+        gctx.strokeStyle = "#5b6369";
+        gctx.lineWidth = 4;
+        gctx.beginPath();
+        gctx.arc(scx, scy, 48, 0, Math.PI * 2);
+        gctx.stroke();
+      } else if (z.id === "cellar") {
+        // Turf mound & stone entry
+        gctx.fillStyle = "#527035";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        gctx.fillStyle = "#757065";
+        gctx.fillRect(z.x + 16, z.y + 18, z.w - 32, z.h - 36);
+        drawWoodPlanks(gctx, z.x + 48, z.y + 28, 74, 52, "#6e4b2c", "#472f1a", false);
+      } else if (z.id === "crops") {
+        gctx.fillStyle = "#7a593a";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        gctx.strokeStyle = "#593e26";
+        gctx.lineWidth = 5;
+        gctx.strokeRect(z.x + 2, z.y + 2, z.w - 4, z.h - 4);
+      } else if (z.id === "orchard") {
+        gctx.fillStyle = "#56783d";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        // Mulch rings for future apple & pear trees
+        for (var oy = 0; oy < 3; oy++) {
+          for (var ox = 0; ox < 4; ox++) {
+            var tx = z.x + 68 + ox * 106;
+            var ty = z.y + 78 + oy * 118;
+            gctx.fillStyle = "#6e5135";
+            gctx.beginPath();
+            gctx.arc(tx, ty, 22, 0, Math.PI * 2);
+            gctx.fill();
+            drawTreeCanopy(gctx, tx, ty - 6, 30, gfx);
+          }
+        }
+        drawPostFence(gctx, z.x + 3, z.y + 3, z.w - 6, z.h - 6, 48);
+      } else if (z.id === "meadow") {
+        gctx.fillStyle = "#8aa34a";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        // Subtle hayfield mowing strips
+        gctx.fillStyle = "rgba(116, 145, 56, 0.42)";
+        for (var ms = z.y + 12; ms < z.y + z.h - 12; ms += 36) {
+          gctx.fillRect(z.x + 10, ms, z.w - 20, 16);
+        }
+        drawPostFence(gctx, z.x + 3, z.y + 3, z.w - 6, z.h - 6, 52);
+      } else if (z.id === "pond") {
+        var pcx = z.x + z.w * 0.5;
+        var pcy = z.y + z.h * 0.5;
+        // Mud & pebble shore
+        gctx.fillStyle = "#7d7158";
+        gctx.beginPath();
+        gctx.ellipse(pcx, pcy, z.w * 0.49, z.h * 0.48, 0, 0, Math.PI * 2);
+        gctx.fill();
+        // Shallow water
+        gctx.fillStyle = "#4889a6";
+        gctx.beginPath();
+        gctx.ellipse(pcx, pcy, z.w * 0.43, z.h * 0.42, 0, 0, Math.PI * 2);
+        gctx.fill();
+        // Deep center
+        gctx.fillStyle = "#2f647d";
+        gctx.beginPath();
+        gctx.ellipse(pcx + 8, pcy + 4, z.w * 0.28, z.h * 0.27, 0, 0, Math.PI * 2);
+        gctx.fill();
+        // Lily pads
+        gctx.fillStyle = "#4b823c";
+        gctx.beginPath(); gctx.arc(pcx - 58, pcy - 22, 11, 0.3, Math.PI * 2); gctx.fill();
+        gctx.beginPath(); gctx.arc(pcx - 40, pcy - 34, 8, 0.5, Math.PI * 2); gctx.fill();
+        gctx.beginPath(); gctx.arc(pcx + 56, pcy + 28, 10, 0.2, Math.PI * 2); gctx.fill();
+      } else {
+        // Market gate & stone posts
+        gctx.fillStyle = "#a8916b";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        gctx.fillStyle = "#736e66";
+        gctx.fillRect(z.x + 14, z.y + 18, 28, 28);
+        gctx.fillRect(z.x + z.w - 42, z.y + 18, 28, 28);
+      }
+
+      drawZonePlate(gctx, z);
+    }
+
+    // 4. Perimeter fence & bordering woodland trees
+    drawPostFence(gctx, 64, 64, world.WIDTH - 128, world.HEIGHT - 128, 64);
+    var borderTrees = [
+      [110, 120, 42], [230, 105, 38], [410, 115, 44], [640, 108, 40],
+      [840, 118, 46], [1560, 112, 42], [1760, 108, 45], [2250, 140, 44],
+      [2280, 380, 40], [2265, 640, 46], [2280, 960, 44], [2240, 1340, 48],
+      [120, 1360, 46], [110, 1040, 40], [115, 640, 42], [1860, 1440, 44]
+    ];
+    for (var t = 0; t < borderTrees.length; t++) {
+      drawTreeCanopy(gctx, borderTrees[t][0], borderTrees[t][1], borderTrees[t][2], gfx);
+    }
+
+    // ANCHOR: renderer_ground_cache
+    groundCacheMode = gfx.id;
+  }
+
+  function drawPlots(st, gfx) {
+    var plots = st.plots;
+    for (var i = 0; i < plots.length; i++) {
+      var p = plots[i];
+      ctx.fillStyle = "#69482c";
+      ctx.fillRect(p.x, p.y, p.size, p.size);
+
+      // Furrow lines
+      ctx.strokeStyle = "#563922";
+      ctx.lineWidth = 2;
+      for (var fy = p.y + 14; fy < p.y + p.size - 8; fy += 16) {
+        ctx.beginPath();
+        ctx.moveTo(p.x + 6, fy);
+        ctx.lineTo(p.x + p.size - 6, fy);
+        ctx.stroke();
+      }
+
+      if (st.selection && st.selection.type === "plot" && st.selection.id === p.id) {
+        ctx.strokeStyle = "#f2d16b";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(p.x - 1, p.y - 1, p.size + 2, p.size + 2);
+      }
+    }
+    void gfx;
+  }
+
+  function drawAmbientHigh(now) {
+    var t = now * 0.0022;
+
+    // Gentle pond water ripples
+    ctx.strokeStyle = "rgba(210, 238, 250, 0.35)";
+    ctx.lineWidth = 2;
+    for (var r = 0; r < 3; r++) {
+      var rx = 1930 + r * 75;
+      var ry = 340 + (r % 2) * 58;
+      var radius = 14 + ((t * 14 + r * 11) % 24);
+      ctx.beginPath();
+      ctx.ellipse(rx, ry, radius, radius * 0.55, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Subtle swaying grass blades
+    ctx.strokeStyle = "#48682e";
+    ctx.lineWidth = 2;
+    for (var i = 0; i < grassTufts.length; i++) {
+      var g = grassTufts[i];
+      var sway = Math.sin(t + g.phase) * 3.2 * g.scale;
+      ctx.beginPath();
+      ctx.moveTo(g.x, g.y);
+      ctx.lineTo(g.x + sway - 3, g.y - 10 * g.scale);
+      ctx.moveTo(g.x + 4, g.y);
+      ctx.lineTo(g.x + 4 + sway + 2, g.y - 12 * g.scale);
+      ctx.stroke();
+    }
+  }
+
+  // PHASE3_HEN_ART
+  var poultrySpriteCache = {};
+
+  function getPoultrySprite(breedId, role, pose) {
+    var key = breedId + "_" + role + "_" + pose;
+    if (poultrySpriteCache[key]) {
+      return poultrySpriteCache[key];
+    }
+    var b = DF.Data.HEN_BREEDS[breedId] || DF.Data.HEN_BREEDS.rhode_island;
+    var isRooster = role === "rooster";
+    var c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 64;
+    var sctx = c.getContext("2d");
+    sctx.translate(32, 38);
+    if (isRooster) {
+      sctx.scale(1.16, 1.16);
+    }
+
+    // Legs & feet
+    var legA = pose === "walk1" ? -4 : pose === "walk2" ? 4 : -2;
+    var legB = pose === "walk1" ? 4 : pose === "walk2" ? -4 : 3;
+    sctx.strokeStyle = "#c99238";
+    sctx.lineWidth = 2;
+    sctx.beginPath();
+    sctx.moveTo(-2, 4); sctx.lineTo(legA, 14); sctx.lineTo(legA + 4, 15);
+    sctx.moveTo(2, 4); sctx.lineTo(legB, 14); sctx.lineTo(legB + 4, 15);
+    sctx.stroke();
+
+    // Tail feathers
+    sctx.fillStyle = b.tail;
+    if (isRooster) {
+      // Sweeping iridescent rooster plumes
+      sctx.beginPath();
+      sctx.moveTo(-10, -2);
+      sctx.quadraticCurveTo(-24, -18, -16, -24);
+      sctx.quadraticCurveTo(-10, -14, -6, -4);
+      sctx.fill();
+      sctx.fillStyle = "#2b4a42";
+      sctx.beginPath();
+      sctx.moveTo(-11, 0);
+      sctx.quadraticCurveTo(-26, -12, -21, -20);
+      sctx.quadraticCurveTo(-14, -10, -8, 1);
+      sctx.fill();
+    } else {
+      sctx.beginPath();
+      sctx.moveTo(-9, -1);
+      sctx.lineTo(-18, -10);
+      sctx.lineTo(-14, 2);
+      sctx.closePath();
+      sctx.fill();
+    }
+
+    // Plump teardrop body
+    sctx.fillStyle = b.body;
+    sctx.beginPath();
+    sctx.ellipse(-1, 0, 12, 8.5, -0.1, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Soft highlight on upper back
+    sctx.fillStyle = b.highlight;
+    sctx.beginPath();
+    sctx.ellipse(-1, -3.2, 8, 3.6, -0.1, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Layered wing with subtle feather lines
+    sctx.fillStyle = b.wing;
+    sctx.beginPath();
+    sctx.ellipse(-2.5, 0.8, 8.2, 4.8, 0.12, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.strokeStyle = "rgba(0,0,0,0.22)";
+    sctx.lineWidth = 1;
+    sctx.beginPath();
+    sctx.moveTo(-8, 0); sctx.lineTo(2, 2);
+    sctx.moveTo(-7, 2.5); sctx.lineTo(1, 3.8);
+    sctx.stroke();
+
+    // Neck & head position (dips down when pecking)
+    var hx = pose === "peck" ? 14 : 10;
+    var hy = pose === "peck" ? 6 : -8;
+    sctx.fillStyle = b.body;
+    sctx.beginPath();
+    sctx.moveTo(6, -3);
+    sctx.lineTo(hx, hy);
+    sctx.lineTo(hx - 4, hy + 5);
+    sctx.lineTo(5, 3);
+    sctx.closePath();
+    sctx.fill();
+
+    // Head
+    sctx.fillStyle = b.body;
+    sctx.beginPath();
+    sctx.arc(hx, hy, 4.6, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Comb & wattle
+    sctx.fillStyle = b.comb;
+    var combScale = isRooster ? 1.45 : 1.0;
+    sctx.beginPath();
+    sctx.arc(hx - 1.2, hy - 4.4 * combScale, 2.0 * combScale, 0, Math.PI * 2);
+    sctx.arc(hx + 1.1, hy - 4.8 * combScale, 2.2 * combScale, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.beginPath();
+    sctx.arc(hx + 2.2, hy + 3.2, isRooster ? 2.2 : 1.4, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Beak
+    sctx.fillStyle = b.beak;
+    sctx.beginPath();
+    sctx.moveTo(hx + 4, hy - 1.2);
+    sctx.lineTo(hx + 8.5, hy + 0.6);
+    sctx.lineTo(hx + 3.8, hy + 2.2);
+    sctx.closePath();
+    sctx.fill();
+
+    // Eye
+    sctx.fillStyle = "#181512";
+    sctx.beginPath();
+    sctx.arc(hx + 1.6, hy - 0.8, 1.1, 0, Math.PI * 2);
+    sctx.fill();
+
+    poultrySpriteCache[key] = c;
+    return c;
+  }
+
+  function drawAnimals(st, gfx) {
+    var animals = st.animals;
+    if (!animals || animals.length === 0) return;
+
+    // Depth-sort by y so closer birds overlap naturally
+    var sorted = animals.slice().sort(function (a, b) {
+      return a.y - b.y;
+    });
+
+    for (var i = 0; i < sorted.length; i++) {
+      var a = sorted[i];
+      if (a.species !== "poultry") continue;
+
+      var pose = "stand";
+      var bob = 0;
+      if (a.aiState === "walk") {
+        pose = Math.sin(a.animPhase) >= 0 ? "walk1" : "walk2";
+        bob = Math.abs(Math.sin(a.animPhase)) * -1.8;
+      } else if (a.aiState === "peck") {
+        pose = Math.sin(a.animPhase) > 0.15 ? "peck" : "stand";
+      }
+
+      if (gfx.shadows) {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y + 4, a.role === "rooster" ? 14 : 11, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      var sprite = getPoultrySprite(a.breed, a.role, pose);
+      ctx.save();
+      ctx.translate(a.x, a.y - 10 + bob);
+      ctx.scale(a.facing, 1);
+      ctx.drawImage(sprite, -32, -38);
+      ctx.restore();
+
+      if (st.selection && st.selection.type === "animal" && st.selection.id === a.id) {
+        ctx.strokeStyle = "#f2d16b";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(a.x, a.y + 2, 18, 9, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawZoneSelection(st) {
+    if (!st.selection || st.selection.type !== "zone") {
+      return;
+    }
+    var z = st.selection.data;
+    ctx.strokeStyle = "#f2d16b";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(z.x - 2, z.y - 2, z.w + 4, z.h + 4);
+  }
+
+  DF.Renderer = {
+    init: function (canvasEl) {
+      canvas = canvasEl;
+      ctx = canvas.getContext("2d", { alpha: false });
+      buildGrassTufts();
+      this.resize();
+    },
+
+    resize: function () {
+      if (!canvas) {
+        return;
+      }
+      var gfx = DF.State.getGraphicsConfig();
+      dpr = Math.min(window.devicePixelRatio || 1, gfx.maxDpr);
+      viewWidth = window.innerWidth;
+      viewHeight = window.innerHeight;
+
+      canvas.width = Math.max(1, Math.floor(viewWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(viewHeight * dpr));
+      canvas.style.width = viewWidth + "px";
+      canvas.style.height = viewHeight + "px";
+
+      DF.State.markDirty();
+    },
+
+    invalidateCache: function () {
+      groundCacheMode = null;
+      DF.State.markDirty();
+    },
+
+    getViewport: function () {
+      return { width: viewWidth, height: viewHeight };
+    },
+
+    screenToWorld: function (sx, sy) {
+      var cam = DF.State.get().camera;
+      return {
+        x: (sx - viewWidth * 0.5) / cam.zoom + cam.x,
+        y: (sy - viewHeight * 0.5) / cam.zoom + cam.y
+      };
+    },
+
+    worldToScreen: function (wx, wy) {
+      var cam = DF.State.get().camera;
+      return {
+        x: (wx - cam.x) * cam.zoom + viewWidth * 0.5,
+        y: (wy - cam.y) * cam.zoom + viewHeight * 0.5
+      };
+    },
+
+    render: function (now) {
+      var st = DF.State.get();
+      var gfx = DF.State.getGraphicsConfig();
+
+      if (groundCacheMode !== gfx.id) {
+        buildGroundCache(gfx);
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Clear letterbox / outside world margin
+      ctx.fillStyle = "#2b3a22";
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+      // Apply camera transform
+      var cam = st.camera;
+      ctx.save();
+      ctx.translate(viewWidth * 0.5, viewHeight * 0.5);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+
+      // 1. Cached static terrain & zones
+      ctx.drawImage(groundCache, 0, 0);
+
+      // 2. Interactive crop plots
+      drawPlots(st, gfx);
+
+      // 3. Ambient motion (High graphics only)
+      if (gfx.ambientMotion) {
+        drawAmbientHigh(now);
+      }
+
+      // Warm window glow at dusk & night
+      var lightInfo = DF.Weather.getLighting();
+      if (lightInfo.windowGlow > 0) {
+        ctx.fillStyle = "rgba(255, 214, 122, " + (0.75 * lightInfo.windowGlow).toFixed(2) + ")";
+        // Farmhouse porch windows
+        ctx.fillRect(1040, 446, 44, 10);
+        ctx.fillRect(1236, 446, 44, 10);
+        // Barn lantern by door
+        ctx.fillRect(450, 486, 28, 10);
+        if (gfx.shadows) {
+          ctx.fillStyle = "rgba(255, 198, 92, " + (0.22 * lightInfo.windowGlow).toFixed(2) + ")";
+          ctx.beginPath(); ctx.arc(1062, 460, 36, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(1258, 460, 36, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(464, 496, 32, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // 3b. Farm animals
+      drawAnimals(st, gfx);
+
+      // ANCHOR: renderer_world_layers
+
+      // 4. Active zone selection highlight
+      drawZoneSelection(st);
+
+      ctx.restore();
+
+      // Natural time-of-day lighting overlay
+      var lighting = DF.Weather.getLighting();
+      ctx.fillStyle = lighting.tint;
+      ctx.fillRect(0, 0, viewWidth, viewHeight);
+
+      // ANCHOR: renderer_screen_overlay
+    }
+
+    // ANCHOR: renderer_methods
+  };
+})();

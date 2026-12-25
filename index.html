@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dawnfield Farm</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- ANCHOR: head_extra -->
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="farm-canvas" aria-label="Dawnfield Farm World"></canvas>
+
+    <!-- Top HUD Bar -->
+    <header id="hud-top" role="banner">
+      <div class="hud-group hud-brand">
+        <span class="farm-title">Dawnfield Farm</span>
+        <span id="hud-date" class="hud-pill">Spring · Day 1 · 06:00</span>
+      </div>
+
+      <div class="hud-group hud-stats">
+        <span id="hud-money" class="hud-pill hud-money" aria-live="polite">500 Coins</span>
+        <!-- ANCHOR: hud_top_stats -->
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-graphics" class="hud-btn" type="button" aria-label="Toggle Graphics Quality">
+          GFX: High
+        </button>
+        <button id="btn-audio" class="hud-btn" type="button" aria-label="Toggle Sound">
+          Sound: On
+        </button>
+        <button id="btn-light-cycle" class="hud-btn" type="button" aria-label="Preview Time of Day">
+          Light: Dawn
+        </button>
+        <!-- PHASE2_SCENERY_LIGHTING -->
+        <!-- ANCHOR: hud_top_actions -->
+      </div>
+    </header>
+
+    <!-- Bottom-Right Camera Controls -->
+    <div id="camera-controls" aria-label="Camera Controls">
+      <button id="btn-zoom-in" class="hud-btn icon-btn" type="button" aria-label="Zoom In">+</button>
+      <button id="btn-zoom-out" class="hud-btn icon-btn" type="button" aria-label="Zoom Out">−</button>
+      <button id="btn-recenter" class="hud-btn icon-btn" type="button" aria-label="Center Camera">⌖</button>
+      <!-- ANCHOR: camera_controls_extra -->
+    </div>
+
+    <!-- Bottom-Left Inspector Card -->
+    <aside id="inspector-card" class="hidden" aria-live="polite">
+      <div class="inspector-header">
+        <div>
+          <h2 id="inspector-title">Farmstead</h2>
+          <p id="inspector-subtitle" class="inspector-sub"></p>
+        </div>
+        <button id="btn-close-inspector" class="hud-btn icon-btn small-close" type="button" aria-label="Close Inspector">×</button>
+      </div>
+      <p id="inspector-body" class="inspector-body"></p>
+      <div id="inspector-actions" class="inspector-actions">
+        <!-- ANCHOR: inspector_actions -->
+      </div>
+    </aside>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" aria-live="polite"></div>
+
+    <!-- ANCHOR: modals_container -->
+  </div>
+
+  <!-- Classic Scripts in Dependency Order -->
+  <script src="js/data.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/weather.js"></script>
+  <script src="js/economy.js"></script>
+  <script src="js/crops.js"></script>
+  <script src="js/animals.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+  <!-- ANCHOR: extra_scripts -->
+</body>
+</html>
