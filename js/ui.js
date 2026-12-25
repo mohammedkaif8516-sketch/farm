@@ -93,6 +93,7 @@
               }
               DF.Audio.playClick(500);
               if (tool !== "pan") DF.UI.showToast("Tool: " + btn.textContent + " — drag across plots!");
+              if (DF.UI.checkTutorialInteraction) DF.UI.checkTutorialInteraction("tool", tool);
             });
           })(els.toolBtns[ti]);
         }
@@ -130,6 +131,7 @@
         els.btnOpenMarket.addEventListener("click", function () {
           DF.Audio.playClick(540);
           DF.UI.openMarketModal("sell");
+          if (DF.UI.checkTutorialInteraction) DF.UI.checkTutorialInteraction("modal", "market");
         });
       }
       if (els.btnCloseMarket) {
@@ -1573,6 +1575,12 @@
         }, false);
       }
 
+      // INTERACTIVE_TUTORIAL_V3
+      if (DF.UI.checkTutorialInteraction) {
+        if (selection.type === "zone") DF.UI.checkTutorialInteraction("zone", selection.id);
+        else if (selection.type === "animal" && selection.data) DF.UI.checkTutorialInteraction("species", selection.data.species);
+      }
+
       // ANCHOR: ui_inspector_render
       els.inspector.classList.remove("hidden");
     },
@@ -1999,88 +2007,159 @@
       if (els.saveModal) els.saveModal.classList.add("hidden");
     },
 
-    // IN_DEPTH_TUTORIAL_V2
+    // INTERACTIVE_TUTORIAL_V3
     _tutorialSteps: [
       {
         title: "1. Welcome & Controls",
-        body: "Drag to pan, scroll or pinch to zoom, and tap any building, animal, or plot to inspect it. Press F (or Fullscreen) for distraction-free play, and toggle GFX: High/Low anytime.",
-        x: 1160, y: 380
+        body: "Drag to pan, scroll or pinch to zoom, and tap/click any building, animal, or plot to inspect it. Press F (or Fullscreen at top-right) for distraction-free play.",
+        x: 1160, y: 380,
+        task: "Tip: Use Focus Here anytime to re-center on the glowing ring."
       },
       {
         title: "2. Grandparents' Farmhouse",
-        body: "Your homestead hub. Tap it to Sleep to Next Morning (advancing days, seasons & weather), open the Dairy & Kitchen to craft Butter/Cheese/Baked Goods, or buy Farm Repairs & Upgrades.",
-        x: 1160, y: 380
+        body: "Click/tap the Farmhouse under the glowing ring. Inside its bottom card, click Sleep to Next Morning, Dairy & Kitchen (butter/cheese/baking), or Repairs & Upgrades.",
+        x: 1160, y: 380,
+        expectZone: "farmhouse",
+        task: "Try it: Click/tap the Farmhouse on the map."
       },
       {
         title: "3. Hen Coop & Poultry",
-        body: "Tap the Coop to collect Eggs, refill feed & water, clean straw, and hatch chicks (needs Barnaby the rooster). Keep coop care high so hens stay healthy and lay steadily.",
-        x: 1600, y: 420
+        body: "Click/tap the Hen Coop to open its card. Click Collect Eggs, Feed Hens, Refill Water, Clean Straw, or Hatch Chick (needs Barnaby the rooster).",
+        x: 1600, y: 420,
+        expectZone: "coop",
+        task: "Try it: Click/tap the Hen Coop on the map."
       },
       {
         title: "4. Dairy Barn & Cattle",
-        body: "Tap the Barn to milk cows, stock hay, lay fresh bedding, and breed calves. Tap individual cows to Brush them—higher Trust upgrades milk from Standard to Rich and Artisan!",
-        x: 580, y: 455
+        body: "Click/tap the red Dairy Barn to Milk Cows, Stock Hay, Lay Bedding, or Breed Calf. Click any cow directly and press Brush (+Trust) to upgrade milk to Rich & Artisan!",
+        x: 580, y: 455,
+        expectZone: "barn",
+        task: "Try it: Click/tap the Dairy Barn on the map."
       },
       {
-        title: "5. Main Crop Fields",
-        body: "Use the bottom toolbar (Plough → Compost → Sow → Water → Weed → Protect → Harvest) and drag across plots. Watch for ★ in-season seeds, rotate crop families for +20% yield, and build a Scarecrow, Frost Cloths, Sprinklers & Tractor!",
-        x: 1180, y: 940
+        title: "5. Main Crop Fields (Drag-to-Work)",
+        body: "Look at the highlighted Field Toolbar at the bottom. 1) Click Plough, then press & drag across brown plots. 2) Pick a ★ in-season seed in the dropdown, click Sow, and drag. 3) Click Water and drag! Switch back to Pan to move the map. Tap the field border to buy a Scarecrow or Frost Cloths.",
+        x: 1180, y: 940,
+        highlight: "#field-toolbar",
+        expectTool: "plough",
+        task: "Try it: Click Plough in the bottom toolbar, then drag across a plot!"
       },
       {
         title: "6. Hay Meadow (Free Forage)",
-        body: "5-step cycle: Mow → Turn (dries faster) → wait until golden Dry (avoid Rain!) → Bale (4 bales) → Stack to Barn. Convert stacked Hay to free Cattle Feed, save it for Winter auto-forage, or sell surplus (+9c).",
-        x: 470, y: 960
+        body: "Click/tap the green Hay Meadow under the glowing ring. Follow the 5 buttons in its card: 1) Mow Meadow → 2) Turn Hay (dries faster) → wait until golden Dry (avoid Rain!) → 3) Bale Dry Hay → 4) Stack Bales to Barn (+4). Then click Use 1 Hay → Cattle Feed for free feed!",
+        x: 470, y: 960,
+        expectZone: "meadow",
+        task: "Try it: Click/tap the Hay Meadow on the map and press Mow Meadow."
       },
       {
         title: "7. Grain Silo & Root Cellar",
-        body: "Tap the Silo to mill Grain into Poultry Feed, pack Alfalfa into Cattle Feed, or collect free Compost. Tap the Root Cellar to turn 1 harvested crop into 3 fresh seeds and upgrade storage.",
-        x: 940, y: 560
+        body: "Click/tap the tall Grain Silo (glowing ring) to click Mill Grain → +2 Poultry Feed, Pack Alfalfa → +2 Cattle Feed, or Collect Farm Compost (+3). Right beside it, tap the Root Cellar to click Save 3 Seeds from 1 Crop or Upgrade Cellar.",
+        x: 940, y: 560,
+        expectZone: "silo",
+        task: "Try it: Click/tap the Grain Silo on the map."
       },
       {
         title: "8. Apple & Pear Orchard",
-        body: "Holds 12 fruit trees (2 starter trees already growing). Plant Apple or Pear saplings, wait for them to fruit, and harvest in one tap. Nearby beehives boost orchard yields!",
-        x: 1840, y: 915
+        body: "Click/tap the Orchard under the glowing ring (2 starter trees are already growing). In its card, click Plant Apple Sapling (28c) or Plant Pear Sapling (30c). When red apples or golden pears appear, click Harvest Ripe Fruit!",
+        x: 1840, y: 915,
+        expectZone: "orchard",
+        task: "Try it: Click/tap the Apple & Pear Orchard on the map."
       },
       {
         title: "9. Spring Pond & Ducks",
-        body: "Build the Duck Shelter at the pond to raise swimming ducks. Feed them poultry feed, collect high-value Duck Eggs, and hatch ducklings.",
-        x: 1960, y: 400
+        body: "Click/tap the blue Spring Pond under the glowing ring. Click Build Duck Shelter (70c) to welcome swimming ducks. Afterwards, tap the pond anytime to Collect Duck Eggs, Feed Ducks, or Hatch Duckling.",
+        x: 1960, y: 400,
+        expectZone: "pond",
+        task: "Try it: Click/tap the Spring Pond on the map."
       },
       {
-        title: "10. Rabbit Hutch (Pets)",
-        body: "Build the cedar Hutch (75c) to raise gentle Dutch, Holland Lop, and Angora rabbits. Feed, clean, breed baby kits, and Adopt Out grown rabbits to village families (+35c).",
-        x: 1970, y: 600
+        title: "10. Rabbit Hutch (Pet Adoption)",
+        body: "Click/tap the fenced Rabbit Hutch south of the pond. Click Build Hutch (75c) for Clover & Mochi. Click Feed Rabbits, Clean Hutch, and Breed Baby Kit. Tap any rabbit directly and click Adopt Out as Pet (+35c)!",
+        x: 1970, y: 600,
+        expectZone: "rabbit_hutch",
+        task: "Try it: Click/tap the Rabbit Hutch on the map."
       },
       {
         title: "11. Sheep & Goat Pen",
-        body: "Build the Pen (110c) for Woolly the sheep and Nanny the goat. Shear thick Wool (+14c), milk Goats for Goat Milk (+12c or Artisan Goat Cheese), and breed lambs & kids.",
-        x: 490, y: 1350
+        body: "Click/tap the Sheep & Goat Pen south of the Hay Meadow. Click Build Pen (110c) for Woolly & Nanny. Later, click Shear All for Wool (+14c), Milk Goats for Goat Milk (+12c), Feed Pen, or Breed Lamb/Kid.",
+        x: 490, y: 1350,
+        expectZone: "sheep_pen",
+        task: "Try it: Click/tap the Sheep & Goat Pen on the map."
       },
       {
         title: "12. Beehives & Apiary",
-        body: "Build the Apiary (90c) and expand up to 4 hives. Harvest golden Honey (+16c) and enjoy a +25% to +40% pollination bonus on nearby crops & orchard trees (bees rest in Winter).",
-        x: 1455, y: 1285
+        body: "Click/tap the wildflower Apiary south of the crop fields. Click Build Apiary (90c) to place your first hive and see its golden Pollination Ring (+25% to +40% crop & orchard yields). Click Harvest Honey & Add Beehive (up to 4 hives).",
+        x: 1455, y: 1285,
+        expectZone: "apiary",
+        task: "Try it: Click/tap the Beehives & Apiary on the map."
       },
       {
         title: "13. Horse Stable & Market Cart",
-        body: "Build the Stable (160c) to welcome Chestnut. Ride around the farm by tapping anywhere, or Hitch the Market Cart to earn a +15% bonus on all bulk market sales!",
-        x: 1750, y: 1330
+        body: "Click/tap the Horse Stable south of the Orchard and click Build Stable (160c) for Chestnut. Click Ride Chestnut (then tap anywhere to gallop!) or click Hitch Market Cart for a +15% bonus on all bulk market sales.",
+        x: 1750, y: 1330,
+        expectZone: "horse_stable",
+        task: "Try it: Click/tap the Horse Stable on the map."
       },
       {
         title: "14. Scout the Farm Dog",
-        body: "Scout patrols your farmyard. Tap him to pet (+Mood) or click Patrol Fields to immediately chase away any birds pecking at your ripening crops.",
-        x: 1085, y: 535
+        body: "Look for Scout (the Border Collie with a red bandana) patrolling below the Farmhouse. Click/tap Scout directly to Pet him (+Mood) or click Patrol Fields (Shoo Birds) to clear birds off your crops instantly.",
+        x: 1085, y: 535,
+        expectSpecies: "dog",
+        task: "Try it: Click/tap Scout the Farm Dog on the map."
       },
       {
         title: "15. Market, Village & Fairs",
-        body: "Open Market to Sell All, complete +35% Village Orders, do free Odd Jobs, and check your Ledger. Open Village for neighbor requests, story chapters & Day 7 Seasonal Fairs!",
-        x: 1200, y: 1380
+        body: "Click the highlighted Market button at the top-right to Sell All, deliver +35% Village Orders, or do free Odd Jobs. Click Village next to it for neighbor requests, story chapters & Day 7 Seasonal Fairs!",
+        x: 1200, y: 1380,
+        highlight: "#btn-open-market",
+        expectModal: "market",
+        task: "Try it: Click the highlighted Market button in the top-right bar."
       }
     ],
 
-    // FIX_TUTORIAL_FOCUS
+    // INTERACTIVE_TUTORIAL_V3
+    _clearTutHighlights: function () {
+      var old = document.querySelectorAll(".tut-highlight");
+      for (var i = 0; i < old.length; i++) old[i].classList.remove("tut-highlight");
+    },
+
+    getActiveTutorialTarget: function () {
+      if (!els.tutBanner || els.tutBanner.classList.contains("hidden")) return null;
+      var idx = typeof this._currentTutStep === "number" ? this._currentTutStep : 0;
+      return this._tutorialSteps[idx] || null;
+    },
+
+    _ensureTutTaskEl: function () {
+      if (els.tutTask) return els.tutTask;
+      if (!els.tutBody || !els.tutBody.parentNode) return null;
+      var div = document.createElement("div");
+      div.id = "tut-task-pill";
+      div.className = "tut-task-pill";
+      els.tutBody.parentNode.insertBefore(div, els.tutBody.nextSibling);
+      els.tutTask = div;
+      return div;
+    },
+
+    _completeCurrentTutTask: function () {
+      var taskEl = this._ensureTutTaskEl();
+      if (!taskEl || taskEl.classList.contains("done")) return;
+      taskEl.classList.add("done");
+      taskEl.textContent = "✓ Done! Tap Next to continue.";
+      DF.Audio.playClick(680);
+    },
+
+    checkTutorialInteraction: function (kind, value) {
+      var s = this.getActiveTutorialTarget();
+      if (!s) return;
+      if (kind === "zone" && s.expectZone && s.expectZone === value) this._completeCurrentTutTask();
+      if (kind === "species" && s.expectSpecies && s.expectSpecies === value) this._completeCurrentTutTask();
+      if (kind === "tool" && s.expectTool && s.expectTool === value) this._completeCurrentTutTask();
+      if (kind === "modal" && s.expectModal && s.expectModal === value) this._completeCurrentTutTask();
+    },
+
     showTutorial: function (stepIdx) {
       if (!els.tutBanner) return;
+      this._clearTutHighlights();
       var steps = this._tutorialSteps;
       var idx = Math.max(0, Math.min(steps.length - 1, stepIdx || 0));
       var st = DF.State.get();
@@ -2092,6 +2171,16 @@
       els.tutTitle.textContent = s.title;
       els.tutStepLabel.textContent = "Step " + (idx + 1) + " of " + steps.length;
       els.tutBody.textContent = s.body;
+      var taskEl = this._ensureTutTaskEl();
+      if (taskEl) {
+        taskEl.classList.remove("done");
+        taskEl.textContent = s.task || "";
+        taskEl.style.display = s.task ? "block" : "none";
+      }
+      if (s.highlight) {
+        var hEl = document.querySelector(s.highlight);
+        if (hEl) hEl.classList.add("tut-highlight");
+      }
       if (els.btnTutPrev) els.btnTutPrev.disabled = idx === 0;
       if (els.btnTutNext) els.btnTutNext.textContent = idx === steps.length - 1 ? "Done" : "Next";
       els.tutBanner.classList.remove("hidden");
@@ -2099,6 +2188,7 @@
     },
 
     hideTutorial: function (dismiss) {
+      this._clearTutHighlights();
       if (els.tutBanner) els.tutBanner.classList.add("hidden");
       if (dismiss) {
         var st = DF.State.get();

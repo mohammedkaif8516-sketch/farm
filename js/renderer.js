@@ -1876,6 +1876,33 @@
       ctx.fillRect(tx + 48, ty + 6, 5, 14);
     }
 
+    // INTERACTIVE_TUTORIAL_V3: On-canvas pulsing target beacon
+    if (DF.UI && DF.UI.getActiveTutorialTarget) {
+      var tutTarget = DF.UI.getActiveTutorialTarget();
+      if (tutTarget) {
+        var tPulse = gfx.ambientMotion ? (0.5 + 0.5 * Math.sin(performance.now() * 0.006)) : 0.5;
+        var ringR = 34 + tPulse * 14;
+        ctx.save();
+        ctx.strokeStyle = "rgba(242, 209, 107, " + (0.65 + tPulse * 0.35).toFixed(2) + ")";
+        ctx.fillStyle = "rgba(242, 209, 107, 0.14)";
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(tutTarget.x, tutTarget.y, ringR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Bouncing pointer chevron above target
+        var arrowY = tutTarget.y - ringR - 14 - (gfx.ambientMotion ? tPulse * 8 : 0);
+        ctx.fillStyle = "#f2d16b";
+        ctx.beginPath();
+        ctx.moveTo(tutTarget.x, arrowY + 14);
+        ctx.lineTo(tutTarget.x - 11, arrowY);
+        ctx.lineTo(tutTarget.x + 11, arrowY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
     // Simple Sell Stall awning at Village Market Road
     if (gfx.shadows) {
       ctx.fillStyle = "rgba(0,0,0,0.2)";

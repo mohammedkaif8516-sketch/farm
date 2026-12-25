@@ -555,4 +555,48 @@ body.gfx-low #tutorial-banner {
   }
 }
 
+/* INTERACTIVE_TUTORIAL_V3 */
+.tut-task-pill {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  background: rgba(231, 192, 91, 0.14);
+  border: 1px solid rgba(231, 192, 91, 0.55);
+  color: var(--text-main);
+}
+
+.tut-task-pill.done {
+  background: rgba(110, 163, 78, 0.28);
+  border-color: var(--accent-green);
+  color: #e9ffd8;
+}
+
+@keyframes tutPulse {
+  0%, 100% { box-shadow: 0 0 0 2px #f2d16b, 0 0 12px rgba(242, 209, 107, 0.65); }
+  50% { box-shadow: 0 0 0 4px #f2d16b, 0 0 18px rgba(242, 209, 107, 0.9); }
+}
+
+.tut-highlight {
+  outline: 2px solid #f2d16b !important;
+  animation: tutPulse 1.3s ease-in-out infinite;
+  position: relative;
+  z-index: 28;
+}
+
+body.gfx-low .tut-highlight {
+  animation: none;
+  box-shadow: 0 0 0 3px #f2d16b;
+}
+
+@media (max-width: 680px) {
+  #tutorial-banner {
+    max-height: 34vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 12px;
+  }
+}
+
 /* ANCHOR: css_extra */
