@@ -2030,13 +2030,16 @@
       }
     ],
 
+    // FIX_TUTORIAL_FOCUS
     showTutorial: function (stepIdx) {
       if (!els.tutBanner) return;
       var steps = this._tutorialSteps;
       var idx = Math.max(0, Math.min(steps.length - 1, stepIdx || 0));
       var st = DF.State.get();
+      if (!st.tutorial) st.tutorial = { step: 0, dismissed: false };
       st.tutorial.step = idx;
       st.tutorial.dismissed = false;
+      this._currentTutStep = idx;
       var s = steps[idx];
       els.tutTitle.textContent = s.title;
       els.tutStepLabel.textContent = "Step " + (idx + 1) + " of " + steps.length;
@@ -2044,26 +2047,35 @@
       if (els.btnTutPrev) els.btnTutPrev.disabled = idx === 0;
       if (els.btnTutNext) els.btnTutNext.textContent = idx === steps.length - 1 ? "Done" : "Next";
       els.tutBanner.classList.remove("hidden");
+      this.focusTutorialTarget(idx);
     },
 
     hideTutorial: function (dismiss) {
       if (els.tutBanner) els.tutBanner.classList.add("hidden");
       if (dismiss) {
-        DF.State.get().tutorial.dismissed = true;
+        var st = DF.State.get();
+        if (!st.tutorial) st.tutorial = { step: 0, dismissed: true };
+        st.tutorial.dismissed = true;
         DF.State.saveToStorage();
       }
     },
 
-    focusTutorialTarget: function () {
-      var idx = DF.State.get().tutorial.step || 0;
+    focusTutorialTarget: function (stepIdx) {
+      var st = DF.State.get();
+      var idx = typeof stepIdx === "number"
+        ? stepIdx
+        : (typeof this._currentTutStep === "number" ? this._currentTutStep : ((st.tutorial && st.tutorial.step) || 0));
       var s = this._tutorialSteps[idx];
       if (!s) return;
-      var cam = DF.State.get().camera;
+      if (st.stable && st.stable.riding) {
+        st.stable.riding = false;
+      }
+      var cam = st.camera;
       cam.targetX = s.x;
       cam.targetY = s.y;
       if (!DF.State.getGraphicsConfig().smoothCamera) {
-        cam.x = cam.targetX;
-        cam.y = cam.targetY;
+        cam.x = s.x;
+        cam.y = s.y;
       }
       DF.State.markDirty();
     },
