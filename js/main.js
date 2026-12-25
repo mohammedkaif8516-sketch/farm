@@ -332,6 +332,7 @@
     rafId = window.requestAnimationFrame(highLoop);
   }
 
+  // FIX_LOW_GFX_ANIMALS
   function renderLowFrame(now) {
     rafId = null;
     var st = DF.State.get();
@@ -340,7 +341,7 @@
     }
 
     var minInterval = 1000 / DF.Data.GRAPHICS.LOW.maxFps;
-    var elapsed = now - lastLowRenderTime;
+    var elapsed = lastLowRenderTime > 0 ? now - lastLowRenderTime : minInterval;
     if (elapsed < minInterval) {
       if (lowThrottleTimer === null) {
         lowThrottleTimer = window.setTimeout(function () {
@@ -352,13 +353,19 @@
     }
 
     lastLowRenderTime = now;
-    stepSimulation(minInterval / 1000);
+    var dt = Math.min(0.12, Math.max(0.016, elapsed / 1000));
+    stepSimulation(dt);
     DF.State.consumeDirty();
     DF.Renderer.render(now);
 
-    // Keep stepping only while a movement key is held down
+    // Step fast (30 FPS) while keys are held, or at a light 10 FPS so animals stay alive
     if (Object.keys(keysDown).length > 0) {
       DF.State.markDirty();
+    } else if (st.animals && st.animals.length > 0 && lowThrottleTimer === null) {
+      lowThrottleTimer = window.setTimeout(function () {
+        lowThrottleTimer = null;
+        scheduleLowRender();
+      }, 100);
     }
   }
 

@@ -56,7 +56,21 @@
 
       selection: null,
       plots: [],
-      animals: []
+      animals: [],
+      // PHASE4_HEN_CARE_STALL
+      coop: {
+        feed: 65,
+        water: 70,
+        cleanliness: 82,
+        eggs: { brown: 1, white: 1, cream: 0, blue: 0 },
+        eggTimer: 0,
+        // PHASE5_CHICKS_BREEDING
+        hatching: []
+      },
+      inventory: {
+        poultryFeed: 6,
+        eggs: { brown: 0, white: 0, cream: 0, blue: 0 }
+      }
       // ANCHOR: state_fields
     };
   }

@@ -258,4 +258,28 @@ body.gfx-low .toast {
   }
 }
 
+/* PHASE4_HEN_CARE_STALL */
+.hud-btn.btn-primary {
+  background: #4e7334;
+  border-color: #8bb567;
+}
+
+.hud-btn.btn-primary:hover {
+  background: #5d873f;
+}
+
+.hud-btn.btn-gold {
+  background: #735a24;
+  border-color: var(--accent-gold);
+}
+
+.hud-btn.btn-gold:hover {
+  background: #8c6e2c;
+}
+
+.hud-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ANCHOR: css_extra */

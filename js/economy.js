@@ -38,6 +38,57 @@
         DF.UI.refreshHUD();
       }
       return true;
+    },
+
+    // PHASE4_HEN_CARE_STALL
+    getTotalCarriedEggs: function () {
+      var eggs = DF.State.get().inventory.eggs;
+      return (eggs.brown || 0) + (eggs.white || 0) + (eggs.cream || 0) + (eggs.blue || 0);
+    },
+
+    getCarriedEggsValue: function () {
+      var eggs = DF.State.get().inventory.eggs;
+      var types = DF.Data.EGG_TYPES;
+      return (
+        (eggs.brown || 0) * types.brown.price +
+        (eggs.white || 0) * types.white.price +
+        (eggs.cream || 0) * types.cream.price +
+        (eggs.blue || 0) * types.blue.price
+      );
+    },
+
+    sellAllEggs: function () {
+      var count = this.getTotalCarriedEggs();
+      if (count <= 0) {
+        return { count: 0, earned: 0 };
+      }
+      var earned = this.getCarriedEggsValue();
+      var eggs = DF.State.get().inventory.eggs;
+      eggs.brown = 0;
+      eggs.white = 0;
+      eggs.cream = 0;
+      eggs.blue = 0;
+      this.addMoney(earned);
+      return { count: count, earned: earned };
+    },
+
+    buyPoultryFeed: function () {
+      var cfg = DF.Data.STALL_PRICES;
+      if (!this.spendMoney(cfg.poultryFeedBundleCost)) {
+        return false;
+      }
+      DF.State.get().inventory.poultryFeed += cfg.poultryFeedBundleQty;
+      DF.State.markDirty();
+      if (DF.UI) {
+        DF.UI.refreshHUD();
+      }
+      return true;
+    },
+
+    doOddJob: function () {
+      var reward = DF.Data.STALL_PRICES.oddJobReward;
+      this.addMoney(reward);
+      return reward;
     }
 
     // ANCHOR: economy_methods

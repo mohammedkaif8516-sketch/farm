@@ -238,6 +238,34 @@
         eggColor: "Pale Blue",
         layingRate: 0.75
       }
+    },
+
+    // PHASE4_HEN_CARE_STALL
+    EGG_TYPES: {
+      brown: { id: "brown", name: "Brown Egg", price: 6, color: "#c98b5b" },
+      white: { id: "white", name: "White Egg", price: 5, color: "#f5f1e6" },
+      cream: { id: "cream", name: "Cream Egg", price: 7, color: "#f0dfb6" },
+      blue: { id: "blue", name: "Pale Blue Egg", price: 9, color: "#b0d9e0" }
+    },
+
+    STALL_PRICES: {
+      poultryFeedBundleCost: 18,
+      poultryFeedBundleQty: 5,
+      oddJobReward: 12
+    },
+
+    // PHASE5_CHICKS_BREEDING
+    POULTRY_CONFIG: {
+      coopCapacity: 10,
+      chickHatchSeconds: 20,
+      chickGrowSeconds: 35,
+      buyHenPrice: 65,
+      buyRoosterPrice: 55,
+      sellHenPrice: 40,
+      sellRoosterPrice: 35,
+      sellChickPrice: 22,
+      vetTonicCost: 15,
+      chickNames: ["Pip", "Sunny", "Maple", "Hazel", "Pippin", "Ginger", "Willow", "Daisy", "Rusty", "Pebble", "Nutmeg", "Fern"]
     }
 
     // ANCHOR: data_extra

@@ -424,11 +424,50 @@
     }
     var b = DF.Data.HEN_BREEDS[breedId] || DF.Data.HEN_BREEDS.rhode_island;
     var isRooster = role === "rooster";
+    var isChick = role === "chick";
     var c = document.createElement("canvas");
     c.width = 64;
     c.height = 64;
     var sctx = c.getContext("2d");
     sctx.translate(32, 38);
+
+    // PHASE5_CHICKS_BREEDING: Downy chick sprite
+    if (isChick) {
+      var downCol = breedId === "ameraucana" ? "#b8c0c4" : breedId === "rhode_island" ? "#e3b768" : "#f2d66d";
+      var leg1 = pose === "walk1" ? -2.5 : pose === "walk2" ? 2.5 : -1.5;
+      var leg2 = pose === "walk1" ? 2.5 : pose === "walk2" ? -2.5 : 2;
+      sctx.strokeStyle = "#d49b3b";
+      sctx.lineWidth = 1.6;
+      sctx.beginPath();
+      sctx.moveTo(-1, 5); sctx.lineTo(leg1, 11);
+      sctx.moveTo(1.5, 5); sctx.lineTo(leg2, 11);
+      sctx.stroke();
+      // Round fluffy body
+      sctx.fillStyle = downCol;
+      sctx.beginPath();
+      sctx.ellipse(0, 2, 6.8, 5.6, 0, 0, Math.PI * 2);
+      sctx.fill();
+      // Head
+      var chx = pose === "peck" ? 6.5 : 4.5;
+      var chy = pose === "peck" ? 4.5 : -3.5;
+      sctx.beginPath();
+      sctx.arc(chx, chy, 4.2, 0, Math.PI * 2);
+      sctx.fill();
+      // Tiny beak & eye
+      sctx.fillStyle = "#e09c34";
+      sctx.beginPath();
+      sctx.moveTo(chx + 3.5, chy - 0.8);
+      sctx.lineTo(chx + 6.5, chy + 0.5);
+      sctx.lineTo(chx + 3.5, chy + 1.5);
+      sctx.closePath();
+      sctx.fill();
+      sctx.fillStyle = "#181512";
+      sctx.beginPath();
+      sctx.arc(chx + 1.5, chy - 0.6, 0.9, 0, Math.PI * 2);
+      sctx.fill();
+      poultrySpriteCache[key] = c;
+      return c;
+    }
     if (isRooster) {
       sctx.scale(1.16, 1.16);
     }
@@ -564,7 +603,7 @@
       if (gfx.shadows) {
         ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
         ctx.beginPath();
-        ctx.ellipse(a.x, a.y + 4, a.role === "rooster" ? 14 : 11, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(a.x, a.y + 4, a.role === "rooster" ? 14 : a.role === "chick" ? 6.5 : 11, a.role === "chick" ? 3 : 5, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -575,6 +614,16 @@
       ctx.drawImage(sprite, -32, -38);
       ctx.restore();
 
+      if (a.sick) {
+        ctx.fillStyle = "#5ba4d6";
+        ctx.beginPath();
+        ctx.arc(a.x, a.y - 26, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(a.x - 1, a.y - 29, 2, 6);
+        ctx.fillRect(a.x - 3, a.y - 27, 6, 2);
+      }
+
       if (st.selection && st.selection.type === "animal" && st.selection.id === a.id) {
         ctx.strokeStyle = "#f2d16b";
         ctx.lineWidth = 2.5;
@@ -582,6 +631,105 @@
         ctx.ellipse(a.x, a.y + 2, 18, 9, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
+    }
+  }
+
+  // PHASE4_HEN_CARE_STALL
+  function drawCoopAndStallDetails(st, gfx) {
+    var coop = st.coop;
+    if (coop) {
+      // Feed trough (shows golden grain level)
+      ctx.fillStyle = "#5c3f24";
+      ctx.fillRect(1468, 412, 48, 16);
+      var feedW = Math.round(42 * (coop.feed / 100));
+      if (feedW > 0) {
+        ctx.fillStyle = "#deb349";
+        ctx.fillRect(1471, 415, feedW, 10);
+      }
+
+      // Water dish (shows blue water level)
+      ctx.fillStyle = "#6e7378";
+      ctx.beginPath();
+      ctx.ellipse(1548, 420, 15, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (coop.water > 5) {
+        ctx.fillStyle = "#4fa3c7";
+        ctx.beginPath();
+        ctx.ellipse(1548, 420, 11 * (0.4 + 0.6 * (coop.water / 100)), 7 * (0.4 + 0.6 * (coop.water / 100)), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Coop dirt indicator if cleanliness < 65
+      if (coop.cleanliness < 65) {
+        ctx.fillStyle = "rgba(82, 58, 34, 0.55)";
+        ctx.beginPath(); ctx.ellipse(1590, 445, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(1645, 468, 10, 5, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Nesting box with waiting eggs
+      ctx.fillStyle = "#7a5330";
+      ctx.fillRect(1622, 310, 56, 26);
+      ctx.fillStyle = "#cfa95d";
+      ctx.fillRect(1626, 314, 48, 18);
+
+      var eggCount = DF.Animals.getCoopEggCount();
+      if (eggCount > 0) {
+        var keys = ["brown", "white", "cream", "blue"];
+        var drawn = 0;
+        for (var k = 0; k < keys.length && drawn < 5; k++) {
+          var n = coop.eggs[keys[k]] || 0;
+          for (var j = 0; j < n && drawn < 5; j++) {
+            ctx.fillStyle = DF.Data.EGG_TYPES[keys[k]].color;
+            ctx.beginPath();
+            ctx.ellipse(1634 + drawn * 8, 323, 3.8, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            drawn++;
+          }
+        }
+        // Golden egg badge
+        ctx.fillStyle = "#e7c05b";
+        ctx.beginPath();
+        ctx.arc(1680, 310, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#1d2619";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(eggCount), 1680, 310);
+        ctx.textAlign = "left";
+      }
+    }
+
+      // PHASE5_CHICKS_BREEDING: Incubating eggs beside nesting box
+      if (coop.hatching && coop.hatching.length > 0) {
+        ctx.fillStyle = "#a67843";
+        ctx.beginPath();
+        ctx.ellipse(1716, 323, 18, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        var topEgg = coop.hatching[0];
+        var eggCol = (DF.Data.EGG_TYPES[topEgg.eggKey] || DF.Data.EGG_TYPES.brown).color;
+        ctx.fillStyle = eggCol;
+        ctx.beginPath();
+        ctx.ellipse(1716, 322, 4.5, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Progress bar
+        var pct = Math.max(0, Math.min(1, 1 - topEgg.timer / topEgg.duration));
+        ctx.fillStyle = "rgba(20,26,18,0.75)";
+        ctx.fillRect(1698, 338, 36, 5);
+        ctx.fillStyle = "#e7c05b";
+        ctx.fillRect(1699, 339, Math.round(34 * pct), 3);
+      }
+
+    // Simple Sell Stall awning at Village Market Road
+    if (gfx.shadows) {
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      ctx.fillRect(1136, 1366, 136, 48);
+    }
+    ctx.fillStyle = "#6e4928";
+    ctx.fillRect(1132, 1362, 136, 46);
+    for (var s = 0; s < 6; s++) {
+      ctx.fillStyle = s % 2 === 0 ? "#b83c32" : "#f2ead8";
+      ctx.fillRect(1134 + s * 22, 1364, 22, 22);
     }
   }
 
@@ -693,6 +841,9 @@
           ctx.beginPath(); ctx.arc(464, 496, 32, 0, Math.PI * 2); ctx.fill();
         }
       }
+
+      // 3a. Coop troughs, eggs & sell stall
+      drawCoopAndStallDetails(st, gfx);
 
       // 3b. Farm animals
       drawAnimals(st, gfx);
