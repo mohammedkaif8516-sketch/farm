@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 
 const APPLY = process.argv.includes("--apply");
-const MARKER = "TUTORIAL_PAUSE_DAY_TIMERS";
+const MARKER = "FIX_MOBILE_TUTORIAL_FOCUS_V4";
 
 function readNormalized(filePath) {
   const raw = fs.readFileSync(filePath, "utf8");
@@ -33,18 +33,57 @@ function countOccurrences(haystack, needle) {
 
 const PATCHES = [
   {
-    file: "js/weather.js",
+    file: "styles.css",
     edits: [
       {
-        desc: "Block day clock and rollover while tutorial is active",
-        search:
-          "      var st = DF.State.get();\n" +
-          "      if (st.paused) return;",
+        desc: "Compact mobile HUD, dock tutorial banner cleanly, and keep bottom toolbar clear",
+        search: "/* ANCHOR: css_extra */",
         replace:
-          "      var st = DF.State.get();\n" +
-          "      if (st.paused) return;\n" +
-          "      // TUTORIAL_PAUSE_DAY_TIMERS\n" +
-          "      if (DF.UI && DF.UI.isTutorialActive && DF.UI.isTutorialActive()) return;"
+          "/* FIX_MOBILE_TUTORIAL_FOCUS_V4 */\n" +
+          "@media (max-width: 680px) {\n" +
+          "  #hud-top {\n" +
+          "    padding: 6px 8px;\n" +
+          "    gap: 4px;\n" +
+          "  }\n" +
+          "  #hud-top .hud-group {\n" +
+          "    display: flex;\n" +
+          "    flex-wrap: nowrap;\n" +
+          "    overflow-x: auto;\n" +
+          "    max-width: 100%;\n" +
+          "    gap: 4px;\n" +
+          "  }\n" +
+          "  #hud-top .hud-pill,\n" +
+          "  #hud-top .hud-btn {\n" +
+          "    font-size: 0.74rem;\n" +
+          "    padding: 5px 8px;\n" +
+          "    min-height: 34px;\n" +
+          "  }\n" +
+          "  #tutorial-banner {\n" +
+          "    position: fixed;\n" +
+          "    top: auto;\n" +
+          "    left: 8px;\n" +
+          "    right: 8px;\n" +
+          "    bottom: calc(68px + env(safe-area-inset-bottom, 0px));\n" +
+          "    width: auto;\n" +
+          "    max-height: 28vh;\n" +
+          "    overflow-y: auto;\n" +
+          "    padding: 8px 10px;\n" +
+          "    z-index: 35;\n" +
+          "  }\n" +
+          "  #tutorial-banner #tut-body {\n" +
+          "    font-size: 0.8rem;\n" +
+          "    line-height: 1.3;\n" +
+          "    margin: 4px 0;\n" +
+          "  }\n" +
+          "  #field-toolbar {\n" +
+          "    left: 8px;\n" +
+          "    right: 62px;\n" +
+          "    width: auto;\n" +
+          "    max-width: none;\n" +
+          "    transform: none;\n" +
+          "  }\n" +
+          "}\n" +
+          "/* ANCHOR: css_extra */"
       }
     ]
   },
@@ -52,101 +91,56 @@ const PATCHES = [
     file: "js/ui.js",
     edits: [
       {
-        desc: "Pause day timers on tutorial open and restore on completion/close",
+        desc: "Snap and center camera on tutorial target across mobile and desktop",
         search:
-          "    showTutorial: function (stepIdx) {\n" +
-          "      if (!els.tutBanner) return;\n" +
-          "      this._clearTutHighlights();\n" +
-          "      var steps = this._tutorialSteps;\n" +
-          "      var idx = Math.max(0, Math.min(steps.length - 1, stepIdx || 0));\n" +
+          "    focusTutorialTarget: function (stepIdx) {\n" +
           "      var st = DF.State.get();\n" +
-          "      if (!st.tutorial) st.tutorial = { step: 0, dismissed: false };\n" +
-          "      st.tutorial.step = idx;\n" +
-          "      st.tutorial.dismissed = false;\n" +
-          "      this._currentTutStep = idx;\n" +
-          "      var s = steps[idx];\n" +
-          "      els.tutTitle.textContent = s.title;\n" +
-          '      els.tutStepLabel.textContent = "Step " + (idx + 1) + " of " + steps.length;\n' +
-          "      els.tutBody.textContent = s.body;\n" +
-          "      var taskEl = this._ensureTutTaskEl();\n" +
-          "      if (taskEl) {\n" +
-          '        taskEl.classList.remove("done");\n' +
-          '        taskEl.textContent = s.task || "";\n' +
-          '        taskEl.style.display = s.task ? "block" : "none";\n' +
+          '      var idx = typeof stepIdx === "number"\n' +
+          "        ? stepIdx\n" +
+          '        : (typeof this._currentTutStep === "number" ? this._currentTutStep : ((st.tutorial && st.tutorial.step) || 0));\n' +
+          "      var s = this._tutorialSteps[idx];\n" +
+          "      if (!s) return;\n" +
+          "      if (st.stable && st.stable.riding) {\n" +
+          "        st.stable.riding = false;\n" +
           "      }\n" +
-          "      if (s.highlight) {\n" +
-          "        var hEl = document.querySelector(s.highlight);\n" +
-          '        if (hEl) hEl.classList.add("tut-highlight");\n' +
+          "      var cam = st.camera;\n" +
+          "      cam.targetX = s.x;\n" +
+          "      cam.targetY = s.y;\n" +
+          "      if (!DF.State.getGraphicsConfig().smoothCamera) {\n" +
+          "        cam.x = s.x;\n" +
+          "        cam.y = s.y;\n" +
           "      }\n" +
-          "      if (els.btnTutPrev) els.btnTutPrev.disabled = idx === 0;\n" +
-          '      if (els.btnTutNext) els.btnTutNext.textContent = idx === steps.length - 1 ? "Done" : "Next";\n' +
-          '      els.tutBanner.classList.remove("hidden");\n' +
-          "      this.focusTutorialTarget(idx);\n" +
-          "    },\n\n" +
-          "    hideTutorial: function (dismiss) {\n" +
-          "      this._clearTutHighlights();\n" +
-          '      if (els.tutBanner) els.tutBanner.classList.add("hidden");\n' +
-          "      if (dismiss) {\n" +
-          "        var st = DF.State.get();\n" +
-          "        if (!st.tutorial) st.tutorial = { step: 0, dismissed: true };\n" +
-          "        st.tutorial.dismissed = true;\n" +
-          "        DF.State.saveToStorage();\n" +
-          "      }\n" +
-          "    },",
+          "      DF.State.markDirty();\n" +
+          "    }",
         replace:
-          "    // TUTORIAL_PAUSE_DAY_TIMERS\n" +
-          "    isTutorialActive: function () {\n" +
-          '      return !!(els.tutBanner && !els.tutBanner.classList.contains("hidden"));\n' +
-          "    },\n\n" +
-          "    showTutorial: function (stepIdx) {\n" +
-          "      if (!els.tutBanner) return;\n" +
-          "      this._clearTutHighlights();\n" +
-          "      var steps = this._tutorialSteps;\n" +
-          "      var idx = Math.max(0, Math.min(steps.length - 1, stepIdx || 0));\n" +
+          "    // FIX_MOBILE_TUTORIAL_FOCUS_V4\n" +
+          "    focusTutorialTarget: function (stepIdx) {\n" +
           "      var st = DF.State.get();\n" +
-          '      if (typeof this._tutPrevPaused !== "boolean") {\n' +
-          "        this._tutPrevPaused = !!st.paused;\n" +
+          '      var idx = typeof stepIdx === "number"\n' +
+          "        ? stepIdx\n" +
+          '        : (typeof this._currentTutStep === "number" ? this._currentTutStep : ((st.tutorial && st.tutorial.step) || 0));\n' +
+          "      var s = this._tutorialSteps[idx];\n" +
+          "      if (!s || !st.camera) return;\n" +
+          "      if (st.stable && st.stable.riding) {\n" +
+          "        st.stable.riding = false;\n" +
           "      }\n" +
-          "      st.paused = true;\n" +
-          "      if (!st.tutorial) st.tutorial = { step: 0, dismissed: false };\n" +
-          "      st.tutorial.step = idx;\n" +
-          "      st.tutorial.dismissed = false;\n" +
-          "      this._currentTutStep = idx;\n" +
-          "      var s = steps[idx];\n" +
-          "      els.tutTitle.textContent = s.title;\n" +
-          '      els.tutStepLabel.textContent = "Step " + (idx + 1) + " of " + steps.length;\n' +
-          "      els.tutBody.textContent = s.body;\n" +
-          "      var taskEl = this._ensureTutTaskEl();\n" +
-          "      if (taskEl) {\n" +
-          '        taskEl.classList.remove("done");\n' +
-          '        taskEl.textContent = s.task || "";\n' +
-          '        taskEl.style.display = s.task ? "block" : "none";\n' +
+          "      var isMobile = window.innerWidth <= 680;\n" +
+          "      var yOffset = isMobile ? -70 : 0;\n" +
+          "      var cam = st.camera;\n" +
+          "      cam.targetX = s.x;\n" +
+          "      cam.targetY = s.y + yOffset;\n" +
+          "      cam.x = cam.targetX;\n" +
+          "      cam.y = cam.targetY;\n" +
+          "      cam.vx = 0;\n" +
+          "      cam.vy = 0;\n" +
+          "      if (DF.Main) {\n" +
+          "        DF.Main._toolDragging = false;\n" +
           "      }\n" +
-          "      if (s.highlight) {\n" +
-          "        var hEl = document.querySelector(s.highlight);\n" +
-          '        if (hEl) hEl.classList.add("tut-highlight");\n' +
+          "      if (DF.Renderer && DF.Renderer.setCamera) {\n" +
+          "        DF.Renderer.setCamera(cam.x, cam.y, cam.zoom);\n" +
           "      }\n" +
-          "      if (els.btnTutPrev) els.btnTutPrev.disabled = idx === 0;\n" +
-          '      if (els.btnTutNext) els.btnTutNext.textContent = idx === steps.length - 1 ? "Done" : "Next";\n' +
-          '      els.tutBanner.classList.remove("hidden");\n' +
-          "      this.focusTutorialTarget(idx);\n" +
-          "    },\n\n" +
-          "    hideTutorial: function (dismiss) {\n" +
-          "      this._clearTutHighlights();\n" +
-          '      if (els.tutBanner) els.tutBanner.classList.add("hidden");\n' +
-          "      var st = DF.State.get();\n" +
-          '      if (typeof this._tutPrevPaused === "boolean") {\n' +
-          "        st.paused = this._tutPrevPaused;\n" +
-          "        this._tutPrevPaused = null;\n" +
-          "      } else {\n" +
-          "        st.paused = false;\n" +
-          "      }\n" +
-          "      if (dismiss) {\n" +
-          "        if (!st.tutorial) st.tutorial = { step: 0, dismissed: true };\n" +
-          "        st.tutorial.dismissed = true;\n" +
-          "        DF.State.saveToStorage();\n" +
-          "      }\n" +
-          "    },"
+          "      DF.State.markDirty();\n" +
+          "    }"
       }
     ]
   }
@@ -165,46 +159,33 @@ function run() {
     }
     const data = readNormalized(fullPath);
     loaded.set(patch.file, data);
-    if (data.text.includes(MARKER)) {
-      alreadyAppliedCount++;
-    }
+    if (data.text.includes(MARKER)) alreadyAppliedCount++;
   }
 
   if (alreadyAppliedCount === PATCHES.length) {
-    console.log("Tutorial day-timer pause patch is already applied. Nothing to do.");
+    console.log("Mobile tutorial focus fix is already applied.");
     process.exit(0);
   }
   if (alreadyAppliedCount > 0) {
-    console.error("[ERROR] Partial tutorial day-timer pause state detected. Aborting.");
+    console.error("[ERROR] Partial fix state detected. Aborting.");
     process.exit(1);
   }
 
-  const planned = [];
   for (const patch of PATCHES) {
     let text = loaded.get(patch.file).text;
     for (const edit of patch.edits) {
       const count = countOccurrences(text, edit.search);
       if (count !== 1) {
-        console.error(
-          `[ERROR] ${patch.file}: "${edit.desc}" expected 1 match, found ${count}. Aborting.`
-        );
+        console.error(`[ERROR] ${patch.file}: "${edit.desc}" found ${count} matches.`);
         process.exit(1);
       }
       text = text.replace(edit.search, edit.replace);
-      planned.push(`  - ${patch.file}: ${edit.desc}`);
     }
     loaded.get(patch.file).nextText = text;
   }
 
-  console.log(
-    APPLY
-      ? "Applying Tutorial Day-Timer Pause Patch:"
-      : "Dry run — planned Tutorial Day-Timer Pause changes:"
-  );
-  planned.forEach((line) => console.log(line));
-
   if (!APPLY) {
-    console.log("\nNo files were modified. Run with --apply to write changes.");
+    console.log("Dry run OK. Run with --apply to write changes.");
     return;
   }
 
@@ -212,7 +193,7 @@ function run() {
     const entry = loaded.get(patch.file);
     writeWithEol(path.join(root, patch.file), entry.nextText, entry.eol);
   }
-  console.log("\nTutorial day-timer pause patch applied successfully.");
+  console.log("Applied mobile tutorial & focus fix.");
 }
 
 run();

@@ -2213,22 +2213,31 @@
       }
     },
 
+    // FIX_MOBILE_TUTORIAL_FOCUS_V4
     focusTutorialTarget: function (stepIdx) {
       var st = DF.State.get();
       var idx = typeof stepIdx === "number"
         ? stepIdx
         : (typeof this._currentTutStep === "number" ? this._currentTutStep : ((st.tutorial && st.tutorial.step) || 0));
       var s = this._tutorialSteps[idx];
-      if (!s) return;
+      if (!s || !st.camera) return;
       if (st.stable && st.stable.riding) {
         st.stable.riding = false;
       }
+      var isMobile = window.innerWidth <= 680;
+      var yOffset = isMobile ? -70 : 0;
       var cam = st.camera;
       cam.targetX = s.x;
-      cam.targetY = s.y;
-      if (!DF.State.getGraphicsConfig().smoothCamera) {
-        cam.x = s.x;
-        cam.y = s.y;
+      cam.targetY = s.y + yOffset;
+      cam.x = cam.targetX;
+      cam.y = cam.targetY;
+      cam.vx = 0;
+      cam.vy = 0;
+      if (DF.Main) {
+        DF.Main._toolDragging = false;
+      }
+      if (DF.Renderer && DF.Renderer.setCamera) {
+        DF.Renderer.setCamera(cam.x, cam.y, cam.zoom);
       }
       DF.State.markDirty();
     },
