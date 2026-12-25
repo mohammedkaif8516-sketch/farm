@@ -282,4 +282,53 @@ body.gfx-low .toast {
   cursor: not-allowed;
 }
 
+/* PHASE9A_FIELD_CROPS */
+#field-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  max-width: calc(100vw - 136px);
+  overflow-x: auto;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-soft);
+  z-index: 22;
+}
+
+.tool-btn {
+  white-space: nowrap;
+  padding: 8px 11px;
+  font-size: 0.84rem;
+}
+
+.tool-btn.active {
+  background: #5b823c;
+  border-color: var(--accent-gold);
+  color: #fff;
+}
+
+.tool-select {
+  min-width: 120px;
+  padding: 8px 10px;
+  font-size: 0.84rem;
+}
+
+#inspector-card {
+  bottom: 78px;
+}
+
+#toast-container {
+  bottom: 78px;
+}
+
+body.gfx-low #field-toolbar {
+  box-shadow: none;
+}
+
 /* ANCHOR: css_extra */

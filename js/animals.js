@@ -200,6 +200,340 @@
     }
   }
 
+  // PHASE7A_DUCKS_POND
+  function isPointInPondWater(x, y) {
+    var h = DF.Data.POND_HABITAT;
+    var nx = (x - h.centerX) / h.waterRx;
+    var ny = (y - h.centerY) / h.waterRy;
+    return nx * nx + ny * ny <= 1.0;
+  }
+
+  function randomPondPoint(preferWater) {
+    var h = DF.Data.POND_HABITAT;
+    if (preferWater) {
+      var ang = Math.random() * Math.PI * 2;
+      var rad = Math.sqrt(Math.random()) * 0.85;
+      return {
+        x: h.centerX + Math.cos(ang) * h.waterRx * rad,
+        y: h.centerY + Math.sin(ang) * h.waterRy * rad
+      };
+    }
+    return {
+      x: h.shoreXMin + Math.random() * (h.shoreXMax - h.shoreXMin),
+      y: h.shoreYMin + Math.random() * (h.shoreYMax - h.shoreYMin)
+    };
+  }
+
+  function createDuck(id, name, breedId, role, ageDays, x, y) {
+    var breed = DF.Data.DUCK_BREEDS[breedId] || DF.Data.DUCK_BREEDS.pekin;
+    return {
+      id: id,
+      species: "duck",
+      role: role,
+      name: name,
+      breed: breed.id,
+      ageDays: ageDays,
+      mood: 85,
+      health: 100,
+      sick: false,
+      growTimer: 0,
+      inWater: isPointInPondWater(x, y),
+      x: x,
+      y: y,
+      targetX: x,
+      targetY: y,
+      facing: Math.random() < 0.5 ? -1 : 1,
+      aiState: "swim",
+      stateTimer: 1.5 + Math.random() * 2.5,
+      animPhase: Math.random() * Math.PI * 2,
+      speed: role === "duckling" ? 26 : 24
+    };
+  }
+
+  function updateDuck(duck, dt) {
+    duck.stateTimer -= dt;
+    duck.inWater = isPointInPondWater(duck.x, duck.y);
+    if (duck.aiState === "move") {
+      var dx = duck.targetX - duck.x;
+      var dy = duck.targetY - duck.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 4 || duck.stateTimer <= 0) {
+        if (duck.inWater) {
+          duck.aiState = Math.random() < 0.45 ? "dabble" : "idle";
+        } else {
+          duck.aiState = "idle";
+        }
+        duck.stateTimer = 1.6 + Math.random() * 2.4;
+      } else {
+        var step = Math.min(dist, duck.speed * dt);
+        duck.x += (dx / dist) * step;
+        duck.y += (dy / dist) * step;
+        if (Math.abs(dx) > 1) {
+          duck.facing = dx >= 0 ? 1 : -1;
+        }
+        duck.animPhase += dt * (duck.inWater ? 4.5 : 8.5);
+      }
+    } else if (duck.aiState === "dabble") {
+      duck.animPhase += dt * 3.2;
+      if (duck.stateTimer <= 0) {
+        var pt = randomPondPoint(Math.random() < 0.78);
+        duck.targetX = pt.x;
+        duck.targetY = pt.y;
+        duck.aiState = "move";
+        duck.stateTimer = 4 + Math.random() * 3.5;
+      }
+    } else {
+      duck.animPhase += dt * 1.8;
+      if (duck.stateTimer <= 0) {
+        var nextPt = randomPondPoint(Math.random() < 0.75);
+        duck.targetX = nextPt.x;
+        duck.targetY = nextPt.y;
+        duck.aiState = "move";
+        duck.stateTimer = 4 + Math.random() * 3.5;
+      }
+    }
+  }
+
+  // PHASE7B_SHEEP_GOATS
+  function randomPenPoint() {
+    var b = DF.Data.SHEEP_PEN_BOUNDS;
+    return {
+      x: b.xMin + Math.random() * (b.xMax - b.xMin),
+      y: b.yMin + Math.random() * (b.yMax - b.yMin)
+    };
+  }
+
+  function createSheep(id, name, breedId, role, ageDays, x, y) {
+    var b = DF.Data.SHEEP_BREEDS[breedId] || DF.Data.SHEEP_BREEDS.merino;
+    return {
+      id: id,
+      species: "sheep",
+      role: role,
+      name: name,
+      breed: b.id,
+      ageDays: ageDays,
+      mood: 84,
+      health: 100,
+      sick: false,
+      woolReady: role === "sheep",
+      woolTimer: 0,
+      growTimer: 0,
+      x: x,
+      y: y,
+      targetX: x,
+      targetY: y,
+      facing: Math.random() < 0.5 ? -1 : 1,
+      aiState: "graze",
+      stateTimer: 2 + Math.random() * 2.5,
+      animPhase: Math.random() * Math.PI * 2,
+      speed: role === "lamb" ? 26 : 20
+    };
+  }
+
+  function createGoat(id, name, breedId, role, ageDays, x, y) {
+    var b = DF.Data.GOAT_BREEDS[breedId] || DF.Data.GOAT_BREEDS.alpine;
+    return {
+      id: id,
+      species: "goat",
+      role: role,
+      name: name,
+      breed: b.id,
+      ageDays: ageDays,
+      mood: 84,
+      health: 100,
+      sick: false,
+      milkReady: role === "goat",
+      milkCooldown: 0,
+      growTimer: 0,
+      x: x,
+      y: y,
+      targetX: x,
+      targetY: y,
+      facing: Math.random() < 0.5 ? -1 : 1,
+      aiState: "graze",
+      stateTimer: 1.8 + Math.random() * 2.5,
+      animPhase: Math.random() * Math.PI * 2,
+      speed: role === "kid" ? 28 : 23
+    };
+  }
+
+  function updatePenAnimal(a, dt) {
+    a.stateTimer -= dt;
+    if (a.aiState === "walk") {
+      var dx = a.targetX - a.x;
+      var dy = a.targetY - a.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 5 || a.stateTimer <= 0) {
+        a.aiState = Math.random() < 0.65 ? "graze" : "idle";
+        a.stateTimer = 2 + Math.random() * 2.8;
+      } else {
+        var step = Math.min(dist, a.speed * dt);
+        a.x += (dx / dist) * step;
+        a.y += (dy / dist) * step;
+        if (Math.abs(dx) > 1) a.facing = dx >= 0 ? 1 : -1;
+        a.animPhase += dt * 6.2;
+      }
+    } else {
+      a.animPhase += dt * 2.2;
+      if (a.stateTimer <= 0) {
+        if (Math.random() < 0.6) {
+          var pt = randomPenPoint();
+          a.targetX = pt.x;
+          a.targetY = pt.y;
+          a.aiState = "walk";
+          a.stateTimer = 4 + Math.random() * 3;
+        } else {
+          a.aiState = a.aiState === "graze" ? "idle" : "graze";
+          a.stateTimer = 2 + Math.random() * 2.5;
+        }
+      }
+    }
+  }
+
+  // PHASE7C_HORSE_RABBITS
+  function randomHorsePoint() {
+    var b = DF.Data.HORSE_PADDOCK;
+    return {
+      x: b.xMin + Math.random() * (b.xMax - b.xMin),
+      y: b.yMin + Math.random() * (b.yMax - b.yMin)
+    };
+  }
+
+  function randomRabbitPoint() {
+    var b = DF.Data.RABBIT_PEN;
+    return {
+      x: b.xMin + Math.random() * (b.xMax - b.xMin),
+      y: b.yMin + Math.random() * (b.yMax - b.yMin)
+    };
+  }
+
+  function createHorse(id, name, x, y) {
+    return {
+      id: id,
+      species: "horse",
+      role: "horse",
+      name: name,
+      breed: "chestnut",
+      ageDays: 540,
+      mood: 86,
+      health: 100,
+      trust: 70,
+      sick: false,
+      x: x,
+      y: y,
+      targetX: x,
+      targetY: y,
+      facing: -1,
+      aiState: "idle",
+      stateTimer: 2.5,
+      animPhase: 0,
+      speed: DF.Data.HORSE_CONFIG.wanderSpeed
+    };
+  }
+
+  function createRabbit(id, name, breedId, role, ageDays, x, y) {
+    var b = DF.Data.RABBIT_BREEDS[breedId] || DF.Data.RABBIT_BREEDS.dutch;
+    return {
+      id: id,
+      species: "rabbit",
+      role: role,
+      name: name,
+      breed: b.id,
+      ageDays: ageDays,
+      mood: 85,
+      health: 100,
+      sick: false,
+      growTimer: 0,
+      x: x,
+      y: y,
+      targetX: x,
+      targetY: y,
+      facing: Math.random() < 0.5 ? -1 : 1,
+      aiState: "idle",
+      stateTimer: 1.5 + Math.random() * 2,
+      animPhase: Math.random() * Math.PI * 2,
+      speed: role === "kit" ? 30 : 26
+    };
+  }
+
+  function updateHorse(horse, dt) {
+    var st = DF.State.get();
+    if (st.stable && st.stable.riding) {
+      var dx = horse.targetX - horse.x;
+      var dy = horse.targetY - horse.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist > 6) {
+        var spd = DF.Data.HORSE_CONFIG.rideSpeed;
+        var step = Math.min(dist, spd * dt);
+        horse.x += (dx / dist) * step;
+        horse.y += (dy / dist) * step;
+        if (Math.abs(dx) > 1) horse.facing = dx >= 0 ? 1 : -1;
+        horse.aiState = "walk";
+        horse.animPhase += dt * 11;
+        st.camera.targetX = horse.x;
+        st.camera.targetY = horse.y;
+        DF.State.markDirty();
+      } else {
+        horse.aiState = "idle";
+      }
+      return;
+    }
+
+    horse.stateTimer -= dt;
+    if (horse.aiState === "walk") {
+      var wx = horse.targetX - horse.x;
+      var wy = horse.targetY - horse.y;
+      var wd = Math.hypot(wx, wy);
+      if (wd < 6 || horse.stateTimer <= 0) {
+        horse.aiState = "idle";
+        horse.stateTimer = 2.5 + Math.random() * 3;
+      } else {
+        var wStep = Math.min(wd, horse.speed * dt);
+        horse.x += (wx / wd) * wStep;
+        horse.y += (wy / wd) * wStep;
+        if (Math.abs(wx) > 1) horse.facing = wx >= 0 ? 1 : -1;
+        horse.animPhase += dt * 5.8;
+      }
+    } else {
+      horse.animPhase += dt * 1.4;
+      if (horse.stateTimer <= 0) {
+        var pt = randomHorsePoint();
+        horse.targetX = pt.x;
+        horse.targetY = pt.y;
+        horse.aiState = "walk";
+        horse.stateTimer = 4 + Math.random() * 3.5;
+      }
+    }
+  }
+
+  function updateRabbit(r, dt) {
+    r.stateTimer -= dt;
+    if (r.aiState === "hop") {
+      var dx = r.targetX - r.x;
+      var dy = r.targetY - r.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 4 || r.stateTimer <= 0) {
+        r.aiState = "idle";
+        r.stateTimer = 1.6 + Math.random() * 2.4;
+      } else {
+        var step = Math.min(dist, r.speed * dt);
+        r.x += (dx / dist) * step;
+        r.y += (dy / dist) * step;
+        if (Math.abs(dx) > 1) r.facing = dx >= 0 ? 1 : -1;
+        r.animPhase += dt * 10;
+      }
+    } else {
+      r.animPhase += dt * 2.0;
+      if (r.stateTimer <= 0) {
+        var pt = randomRabbitPoint();
+        r.targetX = pt.x;
+        r.targetY = pt.y;
+        r.aiState = "hop";
+        r.stateTimer = 2.5 + Math.random() * 2.5;
+      }
+    }
+  }
+
   DF.Animals = {
     init: function () {
       var st = DF.State.get();
@@ -223,6 +557,14 @@
           updatePoultry(a, dt);
         } else if (a.species === "cow") {
           updateCow(a, dt);
+        } else if (a.species === "duck") {
+          updateDuck(a, dt);
+        } else if (a.species === "sheep" || a.species === "goat") {
+          updatePenAnimal(a, dt);
+        } else if (a.species === "horse") {
+          updateHorse(a, dt);
+        } else if (a.species === "rabbit") {
+          updateRabbit(a, dt);
         }
       }
       // PHASE4_HEN_CARE_STALL: Coop needs & egg laying
@@ -339,6 +681,170 @@
                 DF.UI.showToast(cow.name + " grew into a healthy dairy cow!");
               }
             }
+          }
+        }
+      }
+      // PHASE7A_DUCKS_POND: Pond care, duck eggs & duckling growth
+      var pond = DF.State.get().pond;
+      if (pond && pond.shelterBuilt) {
+        var dCfg = DF.Data.DUCK_CONFIG;
+        var adultDucks = 0;
+        for (var di = 0; di < animals.length; di++) {
+          if (animals[di].species === "duck" && animals[di].role === "duck") adultDucks++;
+        }
+        pond.feed = Math.max(0, pond.feed - dt * (0.15 + adultDucks * 0.05));
+        var duckHungry = pond.feed <= 1;
+
+        for (var dj = 0; dj < animals.length; dj++) {
+          var dk = animals[dj];
+          if (dk.species !== "duck") continue;
+          var targetDMood = Math.max(35, Math.min(100, pond.feed + 22));
+          dk.mood += (targetDMood - dk.mood) * Math.min(1, dt * 0.07);
+          if (duckHungry) {
+            dk.health = Math.max(20, dk.health - dt * 0.45);
+            if (dk.health < 55) dk.sick = true;
+          } else if (!dk.sick && dk.health < 100) {
+            dk.health = Math.min(100, dk.health + dt * 0.45);
+          }
+          if (dk.role === "duckling") {
+            dk.growTimer = (dk.growTimer || 0) + dt;
+            if (dk.growTimer >= dCfg.ducklingGrowSeconds) {
+              dk.role = "duck";
+              dk.ageDays = Math.max(dk.ageDays, 24);
+              dk.speed = 24;
+              DF.State.markDirty();
+              if (DF.UI) {
+                DF.UI.showToast(dk.name + " grew into an adult duck!");
+              }
+            }
+          }
+        }
+
+        if (pond.feed > 5 && adultDucks > 0 && pond.eggs < 10) {
+          pond.eggTimer += dt;
+          if (pond.eggTimer >= dCfg.eggIntervalSeconds) {
+            pond.eggTimer = 0;
+            pond.eggs += 1;
+            DF.State.markDirty();
+          }
+        }
+      }
+      // PHASE7B_SHEEP_GOATS: Pen hay, wool, goat milk & young growth
+      var pen = DF.State.get().sheepPen;
+      if (pen && pen.built) {
+        var pCfg = DF.Data.PEN_CONFIG;
+        var penN = this.getSheepPenCount();
+        pen.hay = Math.max(0, pen.hay - dt * (0.14 + penN * 0.06));
+        var penHungry = pen.hay <= 1;
+
+        for (var si = 0; si < animals.length; si++) {
+          var pa = animals[si];
+          if (pa.species !== "sheep" && pa.species !== "goat") continue;
+          var tMood = Math.max(35, Math.min(100, pen.hay + 18));
+          pa.mood += (tMood - pa.mood) * Math.min(1, dt * 0.06);
+          if (penHungry) {
+            pa.health = Math.max(20, pa.health - dt * 0.5);
+            if (pa.health < 55) pa.sick = true;
+          } else if (!pa.sick && pa.health < 100) {
+            pa.health = Math.min(100, pa.health + dt * 0.45);
+          }
+
+          if (pa.species === "sheep") {
+            if (pa.role === "sheep" && !pa.woolReady && pen.hay > 5 && !pa.sick) {
+              pa.woolTimer = (pa.woolTimer || 0) + dt;
+              if (pa.woolTimer >= pCfg.woolIntervalSeconds) {
+                pa.woolTimer = 0;
+                pa.woolReady = true;
+                DF.State.markDirty();
+              }
+            } else if (pa.role === "lamb") {
+              pa.growTimer = (pa.growTimer || 0) + dt;
+              if (pa.growTimer >= pCfg.youngGrowSeconds) {
+                pa.role = "sheep";
+                pa.ageDays = Math.max(pa.ageDays, 90);
+                pa.speed = 20;
+                pa.woolReady = true;
+                DF.State.markDirty();
+                if (DF.UI) DF.UI.showToast(pa.name + " grew into a woolly sheep!");
+              }
+            }
+          } else if (pa.species === "goat") {
+            if (pa.role === "goat" && !pa.milkReady && pen.hay > 5 && !pa.sick) {
+              pa.milkCooldown = (pa.milkCooldown || 0) + dt;
+              if (pa.milkCooldown >= pCfg.goatMilkIntervalSeconds) {
+                pa.milkCooldown = 0;
+                pa.milkReady = true;
+                DF.State.markDirty();
+              }
+            } else if (pa.role === "kid") {
+              pa.growTimer = (pa.growTimer || 0) + dt;
+              if (pa.growTimer >= pCfg.youngGrowSeconds) {
+                pa.role = "goat";
+                pa.ageDays = Math.max(pa.ageDays, 90);
+                pa.speed = 23;
+                pa.milkReady = true;
+                DF.State.markDirty();
+                if (DF.UI) DF.UI.showToast(pa.name + " grew into an adult dairy goat!");
+              }
+            }
+          }
+        }
+      }
+      // PHASE7C_HORSE_RABBITS: Stable & Hutch care + kit growth
+      var stHR = DF.State.get();
+      if (stHR.stable && stHR.stable.built) {
+        stHR.stable.hay = Math.max(0, stHR.stable.hay - dt * 0.14);
+        var horse = this.getHorse();
+        if (horse) {
+          var tHM = Math.max(35, Math.min(100, stHR.stable.hay + 20));
+          horse.mood += (tHM - horse.mood) * Math.min(1, dt * 0.06);
+          if (stHR.stable.hay <= 1) {
+            horse.health = Math.max(25, horse.health - dt * 0.45);
+            if (horse.health < 55) horse.sick = true;
+          } else if (!horse.sick && horse.health < 100) {
+            horse.health = Math.min(100, horse.health + dt * 0.45);
+          }
+        }
+      }
+      if (stHR.hutch && stHR.hutch.built) {
+        var rN = this.getRabbitCount();
+        stHR.hutch.feed = Math.max(0, stHR.hutch.feed - dt * (0.12 + rN * 0.04));
+        stHR.hutch.clean = Math.max(0, stHR.hutch.clean - dt * (0.1 + rN * 0.03));
+        var hPoor = stHR.hutch.feed <= 1 || stHR.hutch.clean < 20;
+        for (var ri = 0; ri < animals.length; ri++) {
+          var rb = animals[ri];
+          if (rb.species !== "rabbit") continue;
+          var tRM = Math.max(35, Math.min(100, (stHR.hutch.feed + stHR.hutch.clean) * 0.5 + 15));
+          rb.mood += (tRM - rb.mood) * Math.min(1, dt * 0.07);
+          if (hPoor) {
+            rb.health = Math.max(25, rb.health - dt * 0.45);
+            if (rb.health < 55) rb.sick = true;
+          } else if (!rb.sick && rb.health < 100) {
+            rb.health = Math.min(100, rb.health + dt * 0.45);
+          }
+          if (rb.role === "kit") {
+            rb.growTimer = (rb.growTimer || 0) + dt;
+            if (rb.growTimer >= DF.Data.RABBIT_CONFIG.kitGrowSeconds) {
+              rb.role = "rabbit";
+              rb.ageDays = Math.max(rb.ageDays, 45);
+              rb.speed = 26;
+              DF.State.markDirty();
+              if (DF.UI) DF.UI.showToast(rb.name + " grew into a lovely pet rabbit!");
+            }
+          }
+        }
+      }
+      // PHASE7D_BEES_HIVES: Apiary care & honey production
+      var ap = DF.State.get().apiary;
+      if (ap && ap.built && ap.hives > 0) {
+        var bCfg = DF.Data.BEE_CONFIG;
+        ap.care = Math.max(0, ap.care - dt * 0.08);
+        if (ap.care > 10 && ap.honey < ap.hives * 3) {
+          ap.honeyTimer += dt * (0.65 + ap.hives * 0.35);
+          if (ap.honeyTimer >= bCfg.honeyIntervalSeconds) {
+            ap.honeyTimer = 0;
+            ap.honey += 1;
+            DF.State.markDirty();
           }
         }
       }
@@ -749,6 +1255,486 @@
         }
       }
       return { ok: false };
+    },
+
+    // PHASE7A_DUCKS_POND
+    getDuckCount: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (animals[i].species === "duck") n++;
+      }
+      return n;
+    },
+
+    buildDuckShelter: function () {
+      var st = DF.State.get();
+      var cfg = DF.Data.DUCK_CONFIG;
+      if (st.pond.shelterBuilt) {
+        return { ok: false, reason: "Duck shelter is already built." };
+      }
+      if (!DF.Economy.spendMoney(cfg.shelterCost)) {
+        return { ok: false, reason: "Need " + cfg.shelterCost + " Coins to build the Duck Shelter." };
+      }
+      st.pond.shelterBuilt = true;
+      st.pond.feed = 85;
+      st.pond.eggs = 1;
+      st.animals.push(createDuck("duck_1", "Puddles", "pekin", "duck", 36, 1985, 355));
+      st.animals.push(createDuck("duck_2", "Quackers", "mallard", "duck", 40, 2045, 385));
+      DF.State.markDirty();
+      return { ok: true };
+    },
+
+    feedDucks: function () {
+      var st = DF.State.get();
+      if (st.inventory.poultryFeed <= 0) return false;
+      st.inventory.poultryFeed -= 1;
+      st.pond.feed = 100;
+      for (var i = 0; i < st.animals.length; i++) {
+        if (st.animals[i].species === "duck") {
+          st.animals[i].mood = Math.min(100, st.animals[i].mood + 9);
+        }
+      }
+      DF.State.markDirty();
+      return true;
+    },
+
+    collectDuckEggs: function () {
+      var st = DF.State.get();
+      var got = st.pond.eggs || 0;
+      if (got > 0) {
+        st.inventory.duckEggs = (st.inventory.duckEggs || 0) + got;
+        st.pond.eggs = 0;
+        DF.State.markDirty();
+      }
+      return got;
+    },
+
+    hatchDuckling: function () {
+      var st = DF.State.get();
+      var cfg = DF.Data.DUCK_CONFIG;
+      if (this.getDuckCount() >= cfg.pondCapacity) {
+        return { ok: false, reason: "Pond shelter is full (" + cfg.pondCapacity + " ducks max)." };
+      }
+      if ((st.pond.eggs || 0) > 0) {
+        st.pond.eggs -= 1;
+      } else if ((st.inventory.duckEggs || 0) > 0) {
+        st.inventory.duckEggs -= 1;
+      } else {
+        return { ok: false, reason: "Need a duck egg to hatch a duckling." };
+      }
+      var breeds = ["pekin", "mallard", "runner"];
+      var breedId = breeds[Math.floor(Math.random() * breeds.length)];
+      var name = cfg.duckNames[Math.floor(Math.random() * cfg.duckNames.length)];
+      var pt = randomPondPoint(true);
+      var id = "duckling_" + Date.now() + "_" + Math.floor(Math.random() * 999);
+      var duckling = createDuck(id, name, breedId, "duckling", 1, pt.x, pt.y);
+      st.animals.push(duckling);
+      DF.State.markDirty();
+      return { ok: true, duck: duckling };
+    },
+
+    buyDuck: function (breedId) {
+      var st = DF.State.get();
+      var cfg = DF.Data.DUCK_CONFIG;
+      if (!st.pond.shelterBuilt) {
+        return { ok: false, reason: "Build the Duck Shelter at the Spring Pond first." };
+      }
+      if (this.getDuckCount() >= cfg.pondCapacity) {
+        return { ok: false, reason: "Pond shelter is full (" + cfg.pondCapacity + " ducks max)." };
+      }
+      if (!DF.Economy.spendMoney(cfg.buyDuckPrice)) {
+        return { ok: false, reason: "Need " + cfg.buyDuckPrice + " Coins." };
+      }
+      var name = cfg.duckNames[Math.floor(Math.random() * cfg.duckNames.length)];
+      var pt = randomPondPoint(true);
+      var id = "duck_" + Date.now() + "_" + Math.floor(Math.random() * 999);
+      var duck = createDuck(id, name, breedId || "runner", "duck", 30, pt.x, pt.y);
+      st.animals.push(duck);
+      DF.State.markDirty();
+      return { ok: true, duck: duck };
+    },
+
+    sellDuck: function (animalId) {
+      var st = DF.State.get();
+      var cfg = DF.Data.DUCK_CONFIG;
+      for (var i = 0; i < st.animals.length; i++) {
+        var a = st.animals[i];
+        if (a.id === animalId) {
+          var price = a.role === "duckling" ? cfg.sellDucklingPrice : cfg.sellDuckPrice;
+          st.animals.splice(i, 1);
+          DF.Economy.addMoney(price);
+          DF.State.setSelection(null);
+          return { ok: true, name: a.name, price: price };
+        }
+      }
+      return { ok: false };
+    },
+
+    // PHASE7B_SHEEP_GOATS
+    getSheepPenCount: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (animals[i].species === "sheep" || animals[i].species === "goat") n++;
+      }
+      return n;
+    },
+
+    getReadyWoolCount: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (animals[i].species === "sheep" && animals[i].role === "sheep" && animals[i].woolReady && !animals[i].sick) n++;
+      }
+      return n;
+    },
+
+    getReadyGoatMilkCount: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (animals[i].species === "goat" && animals[i].role === "goat" && animals[i].milkReady && !animals[i].sick) n++;
+      }
+      return n;
+    },
+
+    buildSheepPen: function () {
+      var st = DF.State.get();
+      var cfg = DF.Data.PEN_CONFIG;
+      if (st.sheepPen.built) {
+        return { ok: false, reason: "Sheep & Goat Pen is already built." };
+      }
+      if (!DF.Economy.spendMoney(cfg.buildCost)) {
+        return { ok: false, reason: "Need " + cfg.buildCost + " Coins to build the pen." };
+      }
+      st.sheepPen.built = true;
+      st.sheepPen.hay = 85;
+      st.animals.push(createSheep("sheep_1", "Woolly", "merino", "sheep", 140, 380, 1375));
+      st.animals.push(createGoat("goat_1", "Nanny", "alpine", "goat", 130, 560, 1385));
+      DF.State.markDirty();
+      return { ok: true };
+    },
+
+    feedSheepPen: function () {
+      var st = DF.State.get();
+      if (st.inventory.cattleFeed <= 0) return false;
+      st.inventory.cattleFeed -= 1;
+      st.sheepPen.hay = 100;
+      for (var i = 0; i < st.animals.length; i++) {
+        if (st.animals[i].species === "sheep" || st.animals[i].species === "goat") {
+          st.animals[i].mood = Math.min(100, st.animals[i].mood + 8);
+        }
+      }
+      DF.State.markDirty();
+      return true;
+    },
+
+    shearSheep: function (sheep) {
+      if (!sheep || sheep.species !== "sheep" || sheep.role !== "sheep" || !sheep.woolReady || sheep.sick) return false;
+      sheep.woolReady = false;
+      sheep.woolTimer = 0;
+      DF.State.get().inventory.wool = (DF.State.get().inventory.wool || 0) + 1;
+      DF.State.markDirty();
+      return true;
+    },
+
+    shearAllReadySheep: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (this.shearSheep(animals[i])) n++;
+      }
+      return n;
+    },
+
+    milkGoat: function (goat) {
+      if (!goat || goat.species !== "goat" || goat.role !== "goat" || !goat.milkReady || goat.sick) return false;
+      goat.milkReady = false;
+      goat.milkCooldown = 0;
+      DF.State.get().inventory.goatMilk = (DF.State.get().inventory.goatMilk || 0) + 1;
+      DF.State.markDirty();
+      return true;
+    },
+
+    milkAllReadyGoats: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (this.milkGoat(animals[i])) n++;
+      }
+      return n;
+    },
+
+    breedPenYoung: function (species) {
+      var st = DF.State.get();
+      var cfg = DF.Data.PEN_CONFIG;
+      if (this.getSheepPenCount() >= cfg.capacity) {
+        return { ok: false, reason: "Pen is full (" + cfg.capacity + " animals max)." };
+      }
+      if (st.sheepPen.hay < 25) {
+        return { ok: false, reason: "Stock the pen hay rack first." };
+      }
+      var pt = randomPenPoint();
+      var created = null;
+      if (species === "sheep") {
+        var sName = cfg.sheepNames[Math.floor(Math.random() * cfg.sheepNames.length)];
+        var sBreed = Math.random() < 0.5 ? "merino" : "suffolk";
+        created = createSheep("lamb_" + Date.now() + "_" + Math.floor(Math.random() * 999), sName, sBreed, "lamb", 1, pt.x, pt.y);
+      } else {
+        var gName = cfg.goatNames[Math.floor(Math.random() * cfg.goatNames.length)];
+        var gBreed = Math.random() < 0.5 ? "alpine" : "saanen";
+        created = createGoat("kid_" + Date.now() + "_" + Math.floor(Math.random() * 999), gName, gBreed, "kid", 1, pt.x, pt.y);
+      }
+      st.animals.push(created);
+      st.sheepPen.hay = Math.max(0, st.sheepPen.hay - 20);
+      DF.State.markDirty();
+      return { ok: true, animal: created };
+    },
+
+    buyPenAnimal: function (species) {
+      var st = DF.State.get();
+      var cfg = DF.Data.PEN_CONFIG;
+      if (this.getSheepPenCount() >= cfg.capacity) {
+        return { ok: false, reason: "Pen is full (" + cfg.capacity + " animals max)." };
+      }
+      var cost = species === "sheep" ? cfg.buySheepPrice : cfg.buyGoatPrice;
+      if (!DF.Economy.spendMoney(cost)) {
+        return { ok: false, reason: "Need " + cost + " Coins." };
+      }
+      var pt = randomPenPoint();
+      var created = null;
+      if (species === "sheep") {
+        var sName = cfg.sheepNames[Math.floor(Math.random() * cfg.sheepNames.length)];
+        created = createSheep("sheep_" + Date.now() + "_" + Math.floor(Math.random() * 999), sName, "suffolk", "sheep", 120, pt.x, pt.y);
+      } else {
+        var gName = cfg.goatNames[Math.floor(Math.random() * cfg.goatNames.length)];
+        created = createGoat("goat_" + Date.now() + "_" + Math.floor(Math.random() * 999), gName, "saanen", "goat", 120, pt.x, pt.y);
+      }
+      st.animals.push(created);
+      DF.State.markDirty();
+      return { ok: true, animal: created };
+    },
+
+    sellPenAnimal: function (animalId) {
+      var st = DF.State.get();
+      var cfg = DF.Data.PEN_CONFIG;
+      for (var i = 0; i < st.animals.length; i++) {
+        var a = st.animals[i];
+        if (a.id === animalId) {
+          var isYoung = a.role === "lamb" || a.role === "kid";
+          var price = isYoung ? cfg.sellYoungPrice : a.species === "sheep" ? cfg.sellSheepPrice : cfg.sellGoatPrice;
+          st.animals.splice(i, 1);
+          DF.Economy.addMoney(price);
+          DF.State.setSelection(null);
+          return { ok: true, name: a.name, price: price };
+        }
+      }
+      return { ok: false };
+    },
+
+    // PHASE7C_HORSE_RABBITS
+    getHorse: function () {
+      var animals = DF.State.get().animals;
+      for (var i = 0; i < animals.length; i++) {
+        if (animals[i].species === "horse") return animals[i];
+      }
+      return null;
+    },
+
+    getRabbitCount: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (animals[i].species === "rabbit") n++;
+      }
+      return n;
+    },
+
+    buildHorseStable: function () {
+      var st = DF.State.get();
+      var cost = DF.Data.HORSE_CONFIG.buildCost;
+      if (st.stable.built) return { ok: false, reason: "Stable is already built." };
+      if (!DF.Economy.spendMoney(cost)) return { ok: false, reason: "Need " + cost + " Coins." };
+      st.stable.built = true;
+      st.stable.hay = 90;
+      st.animals.push(createHorse("horse_1", "Chestnut", 1740, 1365));
+      DF.State.markDirty();
+      return { ok: true };
+    },
+
+    feedHorse: function () {
+      var st = DF.State.get();
+      if (st.inventory.cattleFeed <= 0) return false;
+      st.inventory.cattleFeed -= 1;
+      st.stable.hay = 100;
+      var h = this.getHorse();
+      if (h) h.mood = Math.min(100, h.mood + 10);
+      DF.State.markDirty();
+      return true;
+    },
+
+    brushHorse: function (horse) {
+      if (!horse) return;
+      horse.trust = Math.min(100, Math.round((horse.trust || 70) + 8));
+      horse.mood = Math.min(100, Math.round(horse.mood + 10));
+      DF.State.markDirty();
+    },
+
+    toggleRideHorse: function () {
+      var st = DF.State.get();
+      var h = this.getHorse();
+      if (!h || !st.stable.built) return false;
+      st.stable.riding = !st.stable.riding;
+      if (st.stable.riding) {
+        st.stable.cartHitched = false;
+        h.targetX = h.x;
+        h.targetY = h.y;
+      } else {
+        var pt = randomHorsePoint();
+        h.targetX = pt.x;
+        h.targetY = pt.y;
+        h.aiState = "walk";
+      }
+      DF.State.markDirty();
+      return st.stable.riding;
+    },
+
+    rideHorseTo: function (wx, wy) {
+      var st = DF.State.get();
+      var h = this.getHorse();
+      if (!h || !st.stable.riding) return;
+      var w = DF.Data.WORLD;
+      h.targetX = Math.max(96, Math.min(w.WIDTH - 96, wx));
+      h.targetY = Math.max(96, Math.min(w.HEIGHT - 96, wy));
+      DF.State.markDirty();
+    },
+
+    toggleHitchCart: function () {
+      var st = DF.State.get();
+      if (!st.stable.built) return false;
+      st.stable.riding = false;
+      st.stable.cartHitched = !st.stable.cartHitched;
+      DF.State.markDirty();
+      return st.stable.cartHitched;
+    },
+
+    buildRabbitHutch: function () {
+      var st = DF.State.get();
+      var cost = DF.Data.RABBIT_CONFIG.buildCost;
+      if (st.hutch.built) return { ok: false, reason: "Rabbit Hutch is already built." };
+      if (!DF.Economy.spendMoney(cost)) return { ok: false, reason: "Need " + cost + " Coins." };
+      st.hutch.built = true;
+      st.hutch.feed = 90;
+      st.hutch.clean = 95;
+      st.animals.push(createRabbit("rab_1", "Clover", "dutch", "rabbit", 60, 1930, 622));
+      st.animals.push(createRabbit("rab_2", "Mochi", "lop", "rabbit", 55, 2005, 628));
+      DF.State.markDirty();
+      return { ok: true };
+    },
+
+    feedRabbits: function () {
+      var st = DF.State.get();
+      if (st.inventory.poultryFeed <= 0) return false;
+      st.inventory.poultryFeed -= 1;
+      st.hutch.feed = 100;
+      DF.State.markDirty();
+      return true;
+    },
+
+    cleanHutch: function () {
+      DF.State.get().hutch.clean = 100;
+      DF.State.markDirty();
+    },
+
+    breedRabbitKit: function () {
+      var st = DF.State.get();
+      var cfg = DF.Data.RABBIT_CONFIG;
+      if (this.getRabbitCount() >= cfg.capacity) {
+        return { ok: false, reason: "Hutch is full (" + cfg.capacity + " rabbits max)." };
+      }
+      if (st.hutch.feed < 25) {
+        return { ok: false, reason: "Feed the rabbits first." };
+      }
+      var breeds = ["dutch", "lop", "angora"];
+      var bId = breeds[Math.floor(Math.random() * breeds.length)];
+      var name = cfg.rabbitNames[Math.floor(Math.random() * cfg.rabbitNames.length)];
+      var pt = randomRabbitPoint();
+      var kit = createRabbit("kit_" + Date.now() + "_" + Math.floor(Math.random() * 999), name, bId, "kit", 1, pt.x, pt.y);
+      st.animals.push(kit);
+      st.hutch.feed = Math.max(0, st.hutch.feed - 20);
+      DF.State.markDirty();
+      return { ok: true, rabbit: kit };
+    },
+
+    adoptOutRabbit: function (animalId) {
+      var st = DF.State.get();
+      var cfg = DF.Data.RABBIT_CONFIG;
+      for (var i = 0; i < st.animals.length; i++) {
+        var a = st.animals[i];
+        if (a.id === animalId) {
+          var price = a.role === "kit" ? cfg.adoptKitPrice : cfg.adoptAdultPrice;
+          st.animals.splice(i, 1);
+          DF.Economy.addMoney(price);
+          DF.State.setSelection(null);
+          return { ok: true, name: a.name, price: price };
+        }
+      }
+      return { ok: false };
+    },
+
+    // PHASE7D_BEES_HIVES
+    buildApiary: function () {
+      var st = DF.State.get();
+      var cost = DF.Data.BEE_CONFIG.buildCost;
+      if (st.apiary.built) return { ok: false, reason: "Apiary is already built." };
+      if (!DF.Economy.spendMoney(cost)) return { ok: false, reason: "Need " + cost + " Coins." };
+      st.apiary.built = true;
+      st.apiary.hives = 1;
+      st.apiary.care = 95;
+      st.apiary.honey = 1;
+      DF.State.markDirty();
+      return { ok: true };
+    },
+
+    addBeehive: function () {
+      var st = DF.State.get();
+      var cfg = DF.Data.BEE_CONFIG;
+      if (!st.apiary.built) return { ok: false, reason: "Build the Apiary first." };
+      if (st.apiary.hives >= cfg.maxHives) return { ok: false, reason: "Maximum " + cfg.maxHives + " hives reached." };
+      if (!DF.Economy.spendMoney(cfg.extraHiveCost)) return { ok: false, reason: "Need " + cfg.extraHiveCost + " Coins." };
+      st.apiary.hives += 1;
+      DF.State.markDirty();
+      return { ok: true, hives: st.apiary.hives };
+    },
+
+    tendApiary: function () {
+      DF.State.get().apiary.care = 100;
+      DF.State.markDirty();
+    },
+
+    harvestHoney: function () {
+      var st = DF.State.get();
+      var got = st.apiary.honey || 0;
+      if (got > 0) {
+        st.inventory.honey = (st.inventory.honey || 0) + got;
+        st.apiary.honey = 0;
+        DF.State.markDirty();
+      }
+      return got;
+    },
+
+    getPollinationBonusAt: function (worldX, worldY) {
+      var st = DF.State.get();
+      if (!st.apiary || !st.apiary.built || st.apiary.hives <= 0 || st.apiary.care < 15) {
+        return 1.0;
+      }
+      var cfg = DF.Data.BEE_CONFIG;
+      var dist = Math.hypot(worldX - cfg.centerX, worldY - cfg.centerY);
+      if (dist <= cfg.pollinationRadius) {
+        return 1.0 + cfg.basePollinationBonus + (st.apiary.hives - 1) * cfg.perExtraHiveBonus;
+      }
+      return 1.0;
     }
 
     // ANCHOR: animals_methods

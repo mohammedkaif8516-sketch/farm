@@ -58,6 +58,14 @@
   function handleTap(screenX, screenY) {
     var worldPos = DF.Renderer.screenToWorld(screenX, screenY);
 
+    // PHASE7C_HORSE_RABBITS: Tap anywhere to gallop when riding
+    var stRide = DF.State.get();
+    if (stRide.stable && stRide.stable.riding) {
+      DF.Animals.rideHorseTo(worldPos.x, worldPos.y);
+      DF.Audio.playClick(420);
+      return;
+    }
+
     // PHASE3_HEN_ART: Check animals first
     var animal = DF.Animals.getAnimalAt(worldPos.x, worldPos.y);
     if (animal) {
@@ -126,6 +134,18 @@
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
       if (activePointers.size === 1) {
+        // PHASE9A_FIELD_CROPS: Apply active field tool on touch/drag over plots
+        var stT = DF.State.get();
+        if (stT.activeTool && stT.activeTool !== "pan") {
+          var wp0 = DF.Renderer.screenToWorld(e.clientX, e.clientY);
+          var p0 = DF.Crops.getPlotAt(wp0.x, wp0.y);
+          if (p0) {
+            DF.Main._toolDragging = true;
+            DF.Main._workedPlots = {};
+            DF.Main._workPlot(p0);
+            return;
+          }
+        }
         isDragging = true;
         dragMoved = false;
         dragStartX = e.clientX;
@@ -152,6 +172,13 @@
         var center = getPinchCenter();
         var scale = dist / pinchStartDist;
         applyCameraZoomAt(pinchStartZoom * scale, center.x, center.y);
+        return;
+      }
+
+      if (DF.Main._toolDragging && activePointers.size === 1) {
+        var wpM = DF.Renderer.screenToWorld(e.clientX, e.clientY);
+        var pM = DF.Crops.getPlotAt(wpM.x, wpM.y);
+        if (pM) DF.Main._workPlot(pM);
         return;
       }
 
@@ -189,6 +216,7 @@
       }
       if (activePointers.size === 0) {
         isDragging = false;
+        DF.Main._toolDragging = false;
         canvas.classList.remove("dragging");
       }
 
@@ -437,6 +465,25 @@
       }
       clampCamera(cam);
       DF.State.markDirty();
+    },
+
+    // PHASE9A_FIELD_CROPS
+    _toolDragging: false,
+    _workedPlots: {},
+    _workPlot: function (plot) {
+      if (this._workedPlots[plot.id]) return;
+      this._workedPlots[plot.id] = true;
+      var st = DF.State.get();
+      var res = DF.Crops.applyToolToPlot(plot, st.activeTool, st.selectedSeed);
+      if (res.ok) {
+        DF.Audio.playClick(res.harvested ? 640 : 480);
+        DF.UI.refreshHUD();
+        if (res.harvested) {
+          DF.UI.showToast("Harvested " + res.qty + " " + res.grade + " " + res.name + (res.rotated ? " (Rotation Bonus!)" : "!"));
+        }
+      } else if (res.noSeeds) {
+        DF.UI.showToast("Out of " + DF.Data.CROPS[st.selectedSeed].name + " seeds! Buy more at Market Road.");
+      }
     }
 
     // ANCHOR: main_methods

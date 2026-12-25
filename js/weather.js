@@ -70,7 +70,13 @@
       }
       // Cool moonlit night
       return { tint: "rgba(18, 28, 58, 0.48)", windowGlow: 1.0, shadowX: -6, shadowY: 6 };
-    }
+    },
+
+    // PHASE8_HAY_CYCLE
+    isRaining: function () {
+      var st = DF.State.get();
+      return !!(st.weather && st.weather.raining);
+    },
 
     // ANCHOR: weather_methods
   };

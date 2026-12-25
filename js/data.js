@@ -167,6 +167,57 @@
         fill: "#a8916b",
         accent: "#7a6646",
         description: "The gravel lane leading south to Dawnfield Village market, orders, and seasonal fairs."
+      },
+      // PHASE7B_SHEEP_GOATS
+      {
+        id: "sheep_pen",
+        name: "Sheep & Goat Pen",
+        category: "Livestock",
+        x: 260,
+        y: 1230,
+        w: 460,
+        h: 240,
+        fill: "#6c8c46",
+        accent: "#4a632f",
+        description: "A breezy clover paddock for wool sheep and dairy goats."
+      },
+      // PHASE7C_HORSE_RABBITS
+      {
+        id: "horse_stable",
+        name: "Horse Stable & Paddock",
+        category: "Livestock",
+        x: 1580,
+        y: 1210,
+        w: 340,
+        h: 240,
+        fill: "#7c6544",
+        accent: "#544128",
+        description: "Timber stable and riding paddock for your farm horse and market cart."
+      },
+      {
+        id: "rabbit_hutch",
+        name: "Rabbit Hutch",
+        category: "Pets",
+        x: 1860,
+        y: 530,
+        w: 220,
+        h: 140,
+        fill: "#6a8a46",
+        accent: "#48612e",
+        description: "A cozy shaded hutch for raising gentle pet rabbits for village families."
+      },
+      // PHASE7D_BEES_HIVES
+      {
+        id: "apiary",
+        name: "Beehives & Apiary",
+        category: "Apiary",
+        x: 1360,
+        y: 1210,
+        w: 190,
+        h: 150,
+        fill: "#789645",
+        accent: "#51692c",
+        description: "Wildflower meadow for wooden beehives. Produces golden honey and boosts nearby crop and orchard yields."
       }
     ],
 
@@ -330,6 +381,226 @@
       sellCowPrice: 80,
       sellCalfPrice: 45,
       calfNames: ["Cloverbell", "Mochi", "Bramble", "Honey", "Juniper", "Truffle", "Meadow", "Cinnamon"]
+    },
+
+    // PHASE7A_DUCKS_POND
+    POND_HABITAT: {
+      centerX: 2010,
+      centerY: 370,
+      waterRx: 108,
+      waterRy: 74,
+      shoreXMin: 1872,
+      shoreXMax: 2138,
+      shoreYMin: 274,
+      shoreYMax: 462
+    },
+
+    DUCK_BREEDS: {
+      pekin: {
+        id: "pekin",
+        name: "Pekin Duck",
+        body: "#f5f2e8",
+        wing: "#ded9cb",
+        head: "#faf8f2",
+        bill: "#e88a2a",
+        layingRate: 0.95
+      },
+      mallard: {
+        id: "mallard",
+        name: "Mallard",
+        body: "#8a6f52",
+        wing: "#5c4a38",
+        head: "#235c40",
+        bill: "#d9b43b",
+        layingRate: 0.8
+      },
+      runner: {
+        id: "runner",
+        name: "Indian Runner",
+        body: "#d4b07c",
+        wing: "#b08b58",
+        head: "#f2eadc",
+        bill: "#c98b34",
+        layingRate: 1.0
+      }
+    },
+
+    DUCK_CONFIG: {
+      shelterCost: 85,
+      pondCapacity: 8,
+      duckEggPrice: 11,
+      eggIntervalSeconds: 18,
+      ducklingGrowSeconds: 35,
+      buyDuckPrice: 55,
+      sellDuckPrice: 36,
+      sellDucklingPrice: 20,
+      duckNames: ["Puddles", "Quackers", "Waddles", "Ripple", "Reed", "Daffy", "Pebble", "Breezy", "Splash", "Dewdrop"]
+    },
+
+    // PHASE7B_SHEEP_GOATS
+    SHEEP_PEN_BOUNDS: {
+      xMin: 288,
+      xMax: 692,
+      yMin: 1326,
+      yMax: 1438
+    },
+
+    SHEEP_BREEDS: {
+      merino: {
+        id: "merino",
+        name: "Merino Sheep",
+        wool: "#f2ede1",
+        shade: "#d6cfc0",
+        face: "#d9c4a9",
+        hoof: "#38322c"
+      },
+      suffolk: {
+        id: "suffolk",
+        name: "Suffolk Sheep",
+        wool: "#ebe6da",
+        shade: "#cfc8b8",
+        face: "#2e2b29",
+        hoof: "#211f1d"
+      }
+    },
+
+    GOAT_BREEDS: {
+      alpine: {
+        id: "alpine",
+        name: "Alpine Goat",
+        coat: "#9e7552",
+        shade: "#735236",
+        belly: "#dfd5c3",
+        horn: "#c9bea6"
+      },
+      saanen: {
+        id: "saanen",
+        name: "Saanen Goat",
+        coat: "#f2efe6",
+        shade: "#d6d1c3",
+        belly: "#ffffff",
+        horn: "#cfc4ac"
+      }
+    },
+
+    PEN_CONFIG: {
+      buildCost: 110,
+      capacity: 8,
+      woolIntervalSeconds: 25,
+      goatMilkIntervalSeconds: 20,
+      youngGrowSeconds: 40,
+      woolPrice: 14,
+      goatMilkPrice: 12,
+      buySheepPrice: 85,
+      buyGoatPrice: 90,
+      sellSheepPrice: 55,
+      sellGoatPrice: 58,
+      sellYoungPrice: 30,
+      sheepNames: ["Woolly", "Cloud", "Fleece", "Cotton", "Bramble", "Misty", "Clover", "Puff"],
+      goatNames: ["Nanny", "Billy", "Pepper", "Hazel", "Chai", "Ziggy", "Sage", "Mochi"]
+    },
+
+    // PHASE7C_HORSE_RABBITS
+    HORSE_PADDOCK: {
+      xMin: 1620,
+      xMax: 1890,
+      yMin: 1315,
+      yMax: 1425
+    },
+
+    HORSE_CONFIG: {
+      buildCost: 160,
+      rideSpeed: 165,
+      wanderSpeed: 28
+    },
+
+    RABBIT_PEN: {
+      xMin: 1882,
+      xMax: 2056,
+      yMin: 592,
+      yMax: 650
+    },
+
+    RABBIT_BREEDS: {
+      dutch: { id: "dutch", name: "Dutch Rabbit", coat: "#f2eee6", patch: "#4a443f", ear: "#3d3834" },
+      lop: { id: "lop", name: "Holland Lop", coat: "#c99b6b", patch: "#a6794b", ear: "#94683d" },
+      angora: { id: "angora", name: "Angora Rabbit", coat: "#e8e4dc", patch: "#d1cbc0", ear: "#c7beb2" }
+    },
+
+    RABBIT_CONFIG: {
+      buildCost: 75,
+      capacity: 6,
+      kitGrowSeconds: 30,
+      adoptAdultPrice: 35,
+      adoptKitPrice: 20,
+      rabbitNames: ["Clover", "Mochi", "Thumper", "Cinnamon", "Pebble", "Cotton", "Biscuit", "Hazel"]
+    },
+
+    // PHASE7D_BEES_HIVES
+    BEE_CONFIG: {
+      buildCost: 90,
+      extraHiveCost: 65,
+      maxHives: 4,
+      honeyIntervalSeconds: 22,
+      honeyPrice: 16,
+      centerX: 1455,
+      centerY: 1285,
+      pollinationRadius: 460,
+      basePollinationBonus: 0.25,
+      perExtraHiveBonus: 0.05
+    },
+
+    // PHASE8_HAY_CYCLE
+    HAY_CONFIG: {
+      regrowSeconds: 24,
+      drySeconds: 18,
+      rainSpoilSeconds: 12,
+      balesPerHarvest: 4,
+      hayBalePrice: 9,
+      maxHayStack: 40
+    },
+
+    // PHASE9A_FIELD_CROPS
+    CROPS: {
+      wheat:      { id: "wheat",      name: "Wheat",      family: "grain",  seasons: ["Spring", "Summer", "Autumn"], seedCost: 4,  sellPrice: 11, growSeconds: 26, color: "#6fa345", ripeColor: "#e3c059", storage: "silo" },
+      corn:       { id: "corn",       name: "Corn",       family: "grain",  seasons: ["Summer", "Autumn"],           seedCost: 6,  sellPrice: 16, growSeconds: 32, color: "#588f39", ripeColor: "#f0cc46", storage: "silo" },
+      oats:       { id: "oats",       name: "Oats",       family: "grain",  seasons: ["Spring", "Autumn"],           seedCost: 4,  sellPrice: 10, growSeconds: 24, color: "#7ca854", ripeColor: "#d9c27c", storage: "silo" },
+      barley:     { id: "barley",     name: "Barley",     family: "grain",  seasons: ["Spring", "Autumn"],           seedCost: 5,  sellPrice: 12, growSeconds: 25, color: "#74a14d", ripeColor: "#cfb065", storage: "silo" },
+      alfalfa:    { id: "alfalfa",    name: "Alfalfa",    family: "legume", seasons: ["Spring", "Summer", "Autumn"], seedCost: 4,  sellPrice: 10, growSeconds: 22, color: "#5c9c49", ripeColor: "#9c74c9", storage: "barn" },
+      carrot:     { id: "carrot",     name: "Carrot",     family: "root",   seasons: ["Spring", "Autumn"],           seedCost: 5,  sellPrice: 14, growSeconds: 24, color: "#5c9942", ripeColor: "#e87a2e", storage: "cellar" },
+      potato:     { id: "potato",     name: "Potato",     family: "root",   seasons: ["Spring", "Summer", "Autumn"], seedCost: 6,  sellPrice: 15, growSeconds: 28, color: "#5b8f40", ripeColor: "#c49a6c", storage: "cellar" },
+      tomato:     { id: "tomato",     name: "Tomato",     family: "veg",    seasons: ["Summer"],                     seedCost: 7,  sellPrice: 19, growSeconds: 30, color: "#4e8a3a", ripeColor: "#d93b32", storage: "cellar" },
+      cabbage:    { id: "cabbage",    name: "Cabbage",    family: "veg",    seasons: ["Spring", "Autumn"],           seedCost: 6,  sellPrice: 16, growSeconds: 28, color: "#68a35d", ripeColor: "#8ec47a", storage: "cellar" },
+      pumpkin:    { id: "pumpkin",    name: "Pumpkin",    family: "veg",    seasons: ["Autumn"],                     seedCost: 9,  sellPrice: 26, growSeconds: 38, color: "#4d8238", ripeColor: "#e67e22", storage: "cellar" },
+      strawberry: { id: "strawberry", name: "Strawberry", family: "fruit",  seasons: ["Spring", "Summer"],           seedCost: 8,  sellPrice: 22, growSeconds: 30, color: "#4e8c3c", ripeColor: "#d93848", storage: "cellar" },
+      sunflower:  { id: "sunflower",  name: "Sunflower",  family: "flower", seasons: ["Summer", "Autumn"],           seedCost: 7,  sellPrice: 20, growSeconds: 30, color: "#5a913b", ripeColor: "#f2c938", storage: "silo" },
+      sugarcane:  { id: "sugarcane",  name: "Sugarcane",  family: "grain",  seasons: ["Summer"],                     seedCost: 8,  sellPrice: 23, growSeconds: 34, color: "#6ba649", ripeColor: "#9cc965", storage: "barn" },
+      apple:      { id: "apple",      name: "Apple",      family: "orchard",seasons: ["Autumn"],                     seedCost: 28, sellPrice: 18, growSeconds: 45, color: "#4d7d36", ripeColor: "#cf3832", storage: "cellar", isOrchard: true },
+      pear:       { id: "pear",       name: "Pear",       family: "orchard",seasons: ["Autumn"],                     seedCost: 30, sellPrice: 20, growSeconds: 45, color: "#4d7d36", ripeColor: "#c9c44b", storage: "cellar", isOrchard: true }
+    },
+
+    // PHASE9B_ORCHARDS_THREATS
+    ORCHARD_CONFIG: {
+      cols: 4,
+      rows: 3,
+      originX: 1688,
+      originY: 798,
+      stepX: 106,
+      stepY: 118,
+      fruitRegrowSeconds: 26
+    },
+
+    FIELD_PROTECTIONS: {
+      scarecrowCost: 45,
+      frostClothCost: 55,
+      rareSeedSellPrice: 35
+    },
+
+    STORAGE_UPGRADES: {
+      baseCapacity: 40,
+      perLevelBonus: 35,
+      maxLevel: 3,
+      levelCosts: [0, 80, 150]
     }
 
     // ANCHOR: data_extra

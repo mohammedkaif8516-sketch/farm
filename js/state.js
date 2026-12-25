@@ -76,8 +76,75 @@
         poultryFeed: 6,
         cattleFeed: 5,
         eggs: { brown: 0, white: 0, cream: 0, blue: 0 },
-        milk: { standard: 0, rich: 0, artisan: 0 }
-      }
+        milk: { standard: 0, rich: 0, artisan: 0 },
+        // PHASE7A_DUCKS_POND
+        duckEggs: 0,
+        // PHASE7B_SHEEP_GOATS
+        wool: 0,
+        goatMilk: 0,
+        // PHASE7D_BEES_HIVES
+        honey: 0,
+        // PHASE8_HAY_CYCLE
+        hayBales: 0,
+        // PHASE9A_FIELD_CROPS
+        compost: 5,
+        seeds: { wheat: 8, carrot: 6, alfalfa: 6, strawberry: 4 },
+        harvest: {}
+      },
+      pond: {
+        shelterBuilt: false,
+        feed: 75,
+        eggs: 0,
+        eggTimer: 0
+      },
+      sheepPen: {
+        built: false,
+        hay: 75
+      },
+      // PHASE7C_HORSE_RABBITS
+      stable: {
+        built: false,
+        hay: 80,
+        cartHitched: false,
+        riding: false
+      },
+      hutch: {
+        built: false,
+        feed: 80,
+        clean: 85
+      },
+      // PHASE7D_BEES_HIVES
+      apiary: {
+        built: false,
+        hives: 0,
+        care: 85,
+        honey: 0,
+        honeyTimer: 0
+      },
+      // PHASE8_HAY_CYCLE
+      meadow: {
+        stage: "ready",
+        progress: 100,
+        spoilTimer: 0,
+        balesOnField: 0
+      },
+      // PHASE9A_FIELD_CROPS
+      activeTool: "pan",
+      selectedSeed: "wheat",
+      // PHASE9B_ORCHARDS_THREATS
+      orchard: {
+        trees: []
+      },
+      fieldProtections: {
+        scarecrow: false,
+        frostCloth: false
+      },
+      storage: {
+        siloLevel: 1,
+        barnLevel: 1,
+        cellarLevel: 1
+      },
+      rareSeeds: 0
       // ANCHOR: state_fields
     };
   }

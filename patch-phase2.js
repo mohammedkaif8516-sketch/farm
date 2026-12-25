@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 
 const APPLY = process.argv.includes("--apply");
-const MARKER = "PHASE7_COW_CARE";
+const MARKER = "PHASE9B_ORCHARDS_THREATS";
 
 function readNormalized(filePath) {
   const raw = fs.readFileSync(filePath, "utf8");
@@ -33,35 +33,50 @@ function countOccurrences(haystack, needle) {
 
 const PATCHES = [
   {
+    file: "index.html",
+    edits: [
+      {
+        desc: "Add Protect tool button to Field Toolbar",
+        search: '      <button class="hud-btn tool-btn" data-tool="weed" type="button">Weed</button>',
+        replace:
+          '      <button class="hud-btn tool-btn" data-tool="weed" type="button">Weed</button>\n' +
+          '      <!-- PHASE9B_ORCHARDS_THREATS -->\n' +
+          '      <button class="hud-btn tool-btn" data-tool="protect" type="button">Protect</button>'
+      }
+    ]
+  },
+  {
     file: "js/data.js",
     edits: [
       {
-        desc: "Add cow care, milk quality prices, cattle feed, and calf config",
+        desc: "Add orchard, storage upgrade, protection, and rare seed configs",
         search:
-          "        milkYield: 0.92\n" +
-          "      }\n" +
+          '      pear:       { id: "pear",       name: "Pear",       family: "orchard",seasons: ["Autumn"],                     seedCost: 30, sellPrice: 20, growSeconds: 45, color: "#4d7d36", ripeColor: "#c9c44b", storage: "cellar", isOrchard: true }\n' +
           "    }\n\n" +
           "    // ANCHOR: data_extra",
         replace:
-          "        milkYield: 0.92\n" +
-          "      }\n" +
+          '      pear:       { id: "pear",       name: "Pear",       family: "orchard",seasons: ["Autumn"],                     seedCost: 30, sellPrice: 20, growSeconds: 45, color: "#4d7d36", ripeColor: "#c9c44b", storage: "cellar", isOrchard: true }\n' +
           "    },\n\n" +
-          "    // PHASE7_COW_CARE\n" +
-          "    MILK_QUALITIES: {\n" +
-          '      standard: { id: "standard", name: "Standard Milk", price: 9 },\n' +
-          '      rich: { id: "rich", name: "Rich Milk", price: 13 },\n' +
-          '      artisan: { id: "artisan", name: "Artisan Milk", price: 18 }\n' +
+          "    // PHASE9B_ORCHARDS_THREATS\n" +
+          "    ORCHARD_CONFIG: {\n" +
+          "      cols: 4,\n" +
+          "      rows: 3,\n" +
+          "      originX: 1688,\n" +
+          "      originY: 798,\n" +
+          "      stepX: 106,\n" +
+          "      stepY: 118,\n" +
+          "      fruitRegrowSeconds: 26\n" +
           "    },\n\n" +
-          "    COW_CONFIG: {\n" +
-          "      barnCapacity: 6,\n" +
-          "      milkIntervalSeconds: 22,\n" +
-          "      calfGrowSeconds: 45,\n" +
-          "      cattleFeedBundleCost: 22,\n" +
-          "      cattleFeedBundleQty: 5,\n" +
-          "      buyCowPrice: 120,\n" +
-          "      sellCowPrice: 80,\n" +
-          "      sellCalfPrice: 45,\n" +
-          '      calfNames: ["Cloverbell", "Mochi", "Bramble", "Honey", "Juniper", "Truffle", "Meadow", "Cinnamon"]\n' +
+          "    FIELD_PROTECTIONS: {\n" +
+          "      scarecrowCost: 45,\n" +
+          "      frostClothCost: 55,\n" +
+          "      rareSeedSellPrice: 35\n" +
+          "    },\n\n" +
+          "    STORAGE_UPGRADES: {\n" +
+          "      baseCapacity: 40,\n" +
+          "      perLevelBonus: 35,\n" +
+          "      maxLevel: 3,\n" +
+          "      levelCosts: [0, 80, 150]\n" +
           "    }\n\n" +
           "    // ANCHOR: data_extra"
       }
@@ -71,306 +86,250 @@ const PATCHES = [
     file: "js/state.js",
     edits: [
       {
-        desc: "Add barn care state, cattleFeed, and milk inventory",
+        desc: "Add orchard trees, field protections, storage levels, and rareSeeds to state",
         search:
-          "      inventory: {\n" +
-          "        poultryFeed: 6,\n" +
-          "        eggs: { brown: 0, white: 0, cream: 0, blue: 0 }\n" +
-          "      }\n" +
+          "      // PHASE9A_FIELD_CROPS\n" +
+          '      activeTool: "pan",\n' +
+          '      selectedSeed: "wheat"\n' +
           "      // ANCHOR: state_fields",
         replace:
-          "      // PHASE7_COW_CARE\n" +
-          "      barn: {\n" +
-          "        hay: 72,\n" +
-          "        bedding: 80\n" +
+          "      // PHASE9A_FIELD_CROPS\n" +
+          '      activeTool: "pan",\n' +
+          '      selectedSeed: "wheat",\n' +
+          "      // PHASE9B_ORCHARDS_THREATS\n" +
+          "      orchard: {\n" +
+          "        trees: []\n" +
           "      },\n" +
-          "      inventory: {\n" +
-          "        poultryFeed: 6,\n" +
-          "        cattleFeed: 5,\n" +
-          "        eggs: { brown: 0, white: 0, cream: 0, blue: 0 },\n" +
-          "        milk: { standard: 0, rich: 0, artisan: 0 }\n" +
-          "      }\n" +
+          "      fieldProtections: {\n" +
+          "        scarecrow: false,\n" +
+          "        frostCloth: false\n" +
+          "      },\n" +
+          "      storage: {\n" +
+          "        siloLevel: 1,\n" +
+          "        barnLevel: 1,\n" +
+          "        cellarLevel: 1\n" +
+          "      },\n" +
+          "      rareSeeds: 0\n" +
           "      // ANCHOR: state_fields"
       }
     ]
   },
   {
-    file: "js/economy.js",
+    file: "js/crops.js",
     edits: [
       {
-        desc: "Add milk selling and cattle feed purchasing methods",
+        desc: "Initialize 12 orchard tree slots with 2 starter trees in crops.init",
         search:
-          "    doOddJob: function () {\n" +
-          "      var reward = DF.Data.STALL_PRICES.oddJobReward;\n" +
-          "      this.addMoney(reward);\n" +
-          "      return reward;\n" +
-          "    }\n\n" +
-          "    // ANCHOR: economy_methods",
+          "            fertilised: false,\n" +
+          "            lastFamily: null\n" +
+          "          });\n" +
+          "        }\n" +
+          "      }\n" +
+          "    },",
         replace:
-          "    doOddJob: function () {\n" +
-          "      var reward = DF.Data.STALL_PRICES.oddJobReward;\n" +
-          "      this.addMoney(reward);\n" +
-          "      return reward;\n" +
-          "    },\n\n" +
-          "    // PHASE7_COW_CARE\n" +
-          "    getTotalCarriedMilk: function () {\n" +
-          "      var m = DF.State.get().inventory.milk;\n" +
-          "      return (m.standard || 0) + (m.rich || 0) + (m.artisan || 0);\n" +
-          "    },\n\n" +
-          "    getCarriedMilkValue: function () {\n" +
-          "      var m = DF.State.get().inventory.milk;\n" +
-          "      var q = DF.Data.MILK_QUALITIES;\n" +
-          "      return (\n" +
-          "        (m.standard || 0) * q.standard.price +\n" +
-          "        (m.rich || 0) * q.rich.price +\n" +
-          "        (m.artisan || 0) * q.artisan.price\n" +
-          "      );\n" +
-          "    },\n\n" +
-          "    sellAllMilk: function () {\n" +
-          "      var count = this.getTotalCarriedMilk();\n" +
-          "      if (count <= 0) {\n" +
-          "        return { count: 0, earned: 0 };\n" +
+          "            fertilised: false,\n" +
+          "            lastFamily: null,\n" +
+          "            threat: null\n" +
+          "          });\n" +
+          "        }\n" +
+          "      }\n\n" +
+          "      // PHASE9B_ORCHARDS_THREATS: Initialize 12 orchard tree slots\n" +
+          "      var oc = DF.Data.ORCHARD_CONFIG;\n" +
+          "      st.orchard.trees = [];\n" +
+          "      for (var oy = 0; oy < oc.rows; oy++) {\n" +
+          "        for (var ox = 0; ox < oc.cols; ox++) {\n" +
+          "          var idx = oy * oc.cols + ox;\n" +
+          "          var starterType = idx === 0 ? \"apple\" : idx === 1 ? \"pear\" : null;\n" +
+          "          st.orchard.trees.push({\n" +
+          '            id: "tree_" + oy + "_" + ox,\n' +
+          "            x: oc.originX + ox * oc.stepX,\n" +
+          "            y: oc.originY + oy * oc.stepY,\n" +
+          "            cropId: starterType,\n" +
+          "            stage: starterType ? 2 : 0,\n" +
+          "            progress: starterType ? 70 : 0\n" +
+          "          });\n" +
+          "        }\n" +
           "      }\n" +
-          "      var earned = this.getCarriedMilkValue();\n" +
-          "      var m = DF.State.get().inventory.milk;\n" +
-          "      m.standard = 0;\n" +
-          "      m.rich = 0;\n" +
-          "      m.artisan = 0;\n" +
-          "      this.addMoney(earned);\n" +
-          "      return { count: count, earned: earned };\n" +
-          "    },\n\n" +
-          "    buyCattleFeed: function () {\n" +
-          "      var cfg = DF.Data.COW_CONFIG;\n" +
-          "      if (!this.spendMoney(cfg.cattleFeedBundleCost)) {\n" +
-          "        return false;\n" +
-          "      }\n" +
-          "      DF.State.get().inventory.cattleFeed += cfg.cattleFeedBundleQty;\n" +
-          "      DF.State.markDirty();\n" +
-          "      if (DF.UI) {\n" +
-          "        DF.UI.refreshHUD();\n" +
-          "      }\n" +
-          "      return true;\n" +
-          "    }\n\n" +
-          "    // ANCHOR: economy_methods"
-      }
-    ]
-  },
-  {
-    file: "js/animals.js",
-    edits: [
-      {
-        desc: "Add milk readiness, cooldown, and calf growth fields to createCow",
-        search:
-          "      trust: 65,\n" +
-          "      sick: false,\n" +
-          "      x: x,",
-        replace:
-          "      trust: 65,\n" +
-          "      sick: false,\n" +
-          "      // PHASE7_COW_CARE\n" +
-          '      milkReady: role === "cow",\n' +
-          "      milkCooldown: 0,\n" +
-          "      growTimer: 0,\n" +
-          "      x: x,"
+          "    },"
       },
       {
-        desc: "Update barn hay/bedding decay, cow health, milk readiness, and calf growth",
-        search: "      // ANCHOR: animals_update",
+        desc: "Update orchard tree growth and occasional pest/bird threats in crops.update",
+        search: "      // ANCHOR: crops_update",
         replace:
-          "      // PHASE7_COW_CARE: Barn care, milking timers & calf growth\n" +
-          "      var barn = DF.State.get().barn;\n" +
-          "      if (barn) {\n" +
-          "        var cowCfg = DF.Data.COW_CONFIG;\n" +
-          "        var herdCount = this.getCowCount();\n" +
-          "        barn.hay = Math.max(0, barn.hay - dt * (0.16 + herdCount * 0.08));\n" +
-          "        barn.bedding = Math.max(0, barn.bedding - dt * (0.12 + herdCount * 0.05));\n\n" +
-          "        var barnAvg = (barn.hay + barn.bedding) * 0.5;\n" +
-          "        var barnPoor = barn.hay <= 1 || barn.bedding < 20;\n\n" +
-          "        for (var ci = 0; ci < animals.length; ci++) {\n" +
-          "          var cow = animals[ci];\n" +
-          '          if (cow.species !== "cow") continue;\n' +
-          "          var targetCowMood = Math.max(30, Math.min(100, barnAvg + 14));\n" +
-          "          cow.mood += (targetCowMood - cow.mood) * Math.min(1, dt * 0.06);\n\n" +
-          "          if (barnPoor) {\n" +
-          "            cow.health = Math.max(20, cow.health - dt * 0.55);\n" +
-          "            if (cow.health < 55) cow.sick = true;\n" +
-          "          } else if (!cow.sick && cow.health < 100) {\n" +
-          "            cow.health = Math.min(100, cow.health + dt * 0.4);\n" +
-          "          }\n\n" +
-          '          if (cow.role === "cow" && !cow.milkReady && barn.hay > 5 && !cow.sick) {\n' +
-          "            cow.milkCooldown = (cow.milkCooldown || 0) + dt;\n" +
-          "            if (cow.milkCooldown >= cowCfg.milkIntervalSeconds) {\n" +
-          "              cow.milkCooldown = 0;\n" +
-          "              cow.milkReady = true;\n" +
-          "              DF.State.markDirty();\n" +
-          "            }\n" +
-          '          } else if (cow.role === "calf") {\n' +
-          "            cow.growTimer = (cow.growTimer || 0) + dt;\n" +
-          "            if (cow.growTimer >= cowCfg.calfGrowSeconds) {\n" +
-          '              cow.role = "cow";\n' +
-          "              cow.ageDays = Math.max(cow.ageDays, 180);\n" +
-          "              cow.speed = 18;\n" +
-          "              cow.milkReady = true;\n" +
-          "              DF.State.markDirty();\n" +
-          "              if (DF.UI) {\n" +
-          '                DF.UI.showToast(cow.name + " grew into a healthy dairy cow!");\n' +
-          "              }\n" +
-          "            }\n" +
+          "      // PHASE9B_ORCHARDS_THREATS: Pests, birds & orchard tree growth\n" +
+          "      var prot = stC.fieldProtections || {};\n" +
+          "      for (var ti = 0; ti < plots.length; ti++) {\n" +
+          "        var tp = plots[ti];\n" +
+          '        if (tp.state === "planted" && tp.cropId && !tp.threat) {\n' +
+          "          if (Math.random() < dt * 0.004) {\n" +
+          '            tp.threat = "pests";\n' +
+          "            DF.State.markDirty();\n" +
+          "          } else if (tp.stage >= 2 && !prot.scarecrow && Math.random() < dt * 0.0045) {\n" +
+          '            tp.threat = "birds";\n' +
+          "            DF.State.markDirty();\n" +
           "          }\n" +
           "        }\n" +
+          "        if (tp.threat && tp.stage < 3) {\n" +
+          "          // Threats slow growth slightly until countered\n" +
+          "          tp.growProgress = Math.max(0, tp.growProgress - dt * 1.1);\n" +
+          "        }\n" +
+          "      }\n\n" +
+          "      var trees = stC.orchard ? stC.orchard.trees : [];\n" +
+          "      var ocCfg = DF.Data.ORCHARD_CONFIG;\n" +
+          "      for (var oi = 0; oi < trees.length; oi++) {\n" +
+          "        var tr = trees[oi];\n" +
+          "        if (!tr.cropId || tr.stage >= 3) continue;\n" +
+          "        var tSpec = DF.Data.CROPS[tr.cropId];\n" +
+          "        var dur = tr.stage === 2 ? ocCfg.fruitRegrowSeconds : (tSpec ? tSpec.growSeconds : 45);\n" +
+          "        tr.progress += (100 / dur) * dt;\n" +
+          "        var nSt = tr.progress >= 100 ? 3 : tr.progress >= 66 ? 2 : tr.progress >= 33 ? 1 : 0;\n" +
+          "        if (nSt !== tr.stage) {\n" +
+          "          tr.stage = nSt;\n" +
+          "          DF.State.markDirty();\n" +
+          "        }\n" +
           "      }\n" +
-          "      // ANCHOR: animals_update"
+          "      // ANCHOR: crops_update"
       },
       {
-        desc: "Add cow care, milking, brushing, calf breeding, and buy/sell methods",
-        search:
-          "      return { ok: false };\n" +
-          "    }\n\n" +
-          "    // ANCHOR: animals_methods",
+        desc: "Add Protect tool handling to applyToolToPlot",
+        search: '      if (tool === "weed") {',
         replace:
-          "      return { ok: false };\n" +
-          "    },\n\n" +
-          "    // PHASE7_COW_CARE\n" +
-          "    getCowCount: function () {\n" +
-          "      var animals = DF.State.get().animals;\n" +
-          "      var n = 0;\n" +
-          "      for (var i = 0; i < animals.length; i++) {\n" +
-          '        if (animals[i].species === "cow") n++;\n' +
-          "      }\n" +
-          "      return n;\n" +
-          "    },\n\n" +
-          "    getAdultCowCount: function () {\n" +
-          "      var animals = DF.State.get().animals;\n" +
-          "      var n = 0;\n" +
-          "      for (var i = 0; i < animals.length; i++) {\n" +
-          '        if (animals[i].species === "cow" && animals[i].role === "cow") n++;\n' +
-          "      }\n" +
-          "      return n;\n" +
-          "    },\n\n" +
-          "    getReadyMilkCount: function () {\n" +
-          "      var animals = DF.State.get().animals;\n" +
-          "      var n = 0;\n" +
-          "      for (var i = 0; i < animals.length; i++) {\n" +
-          '        if (animals[i].species === "cow" && animals[i].role === "cow" && animals[i].milkReady && !animals[i].sick) n++;\n' +
-          "      }\n" +
-          "      return n;\n" +
-          "    },\n\n" +
-          "    getMilkQualityForCow: function (cow) {\n" +
-          "      var score = (cow.health || 50) * 0.5 + (cow.trust || 50) * 0.5;\n" +
-          '      if (score >= 85) return "artisan";\n' +
-          '      if (score >= 65) return "rich";\n' +
-          '      return "standard";\n' +
-          "    },\n\n" +
-          "    feedBarn: function () {\n" +
-          "      var st = DF.State.get();\n" +
-          "      if (st.inventory.cattleFeed <= 0) return false;\n" +
-          "      st.inventory.cattleFeed -= 1;\n" +
-          "      st.barn.hay = 100;\n" +
-          "      for (var i = 0; i < st.animals.length; i++) {\n" +
-          '        if (st.animals[i].species === "cow") {\n' +
-          "          st.animals[i].mood = Math.min(100, st.animals[i].mood + 8);\n" +
+          "      // PHASE9B_ORCHARDS_THREATS\n" +
+          '      if (tool === "protect") {\n' +
+          "        if (!plot.threat) return { ok: false };\n" +
+          "        var cleared = plot.threat;\n" +
+          "        plot.threat = null;\n" +
+          "        DF.State.markDirty();\n" +
+          '        return { ok: true, msg: cleared === "birds" ? "Shooed away birds!" : "Cleared crop pests!" };\n' +
+          "      }\n\n" +
+          '      if (tool === "weed") {'
+      },
+      {
+        desc: "Add seed-saving and rare heirloom seed chance on harvest",
+        search: "        inv.harvest[hKey] = (inv.harvest[hKey] || 0) + yieldQty;",
+        replace:
+          "        inv.harvest[hKey] = (inv.harvest[hKey] || 0) + yieldQty;\n" +
+          "        // PHASE9B_ORCHARDS_THREATS: Seed saving & rare heirloom seed chance\n" +
+          '        if ((grade === "choice" || grade === "prize") && Math.random() < 0.35) {\n' +
+          "          inv.seeds[plot.cropId] = (inv.seeds[plot.cropId] || 0) + 1;\n" +
           "        }\n" +
-          "      }\n" +
-          "      DF.State.markDirty();\n" +
-          "      return true;\n" +
-          "    },\n\n" +
-          "    refreshBedding: function () {\n" +
-          "      var st = DF.State.get();\n" +
-          "      st.barn.bedding = 100;\n" +
-          "      for (var i = 0; i < st.animals.length; i++) {\n" +
-          '        if (st.animals[i].species === "cow") {\n' +
-          "          st.animals[i].mood = Math.min(100, st.animals[i].mood + 7);\n" +
+          '        if (grade === "prize" && Math.random() < 0.18) {\n' +
+          "          st.rareSeeds = (st.rareSeeds || 0) + 1;\n" +
           "        }\n" +
-          "      }\n" +
-          "      DF.State.markDirty();\n" +
-          "      return true;\n" +
-          "    },\n\n" +
-          "    brushCow: function (cow) {\n" +
-          '      if (!cow || cow.species !== "cow") return;\n' +
-          "      cow.trust = Math.min(100, Math.round((cow.trust || 50) + 9));\n" +
-          "      cow.mood = Math.min(100, Math.round(cow.mood + 10));\n" +
-          "      DF.State.markDirty();\n" +
-          "    },\n\n" +
-          "    milkCow: function (cow) {\n" +
-          '      if (!cow || cow.species !== "cow" || cow.role !== "cow" || !cow.milkReady || cow.sick) {\n' +
-          "        return null;\n" +
-          "      }\n" +
-          "      var quality = this.getMilkQualityForCow(cow);\n" +
-          "      var milkInv = DF.State.get().inventory.milk;\n" +
-          "      milkInv[quality] = (milkInv[quality] || 0) + 1;\n" +
-          "      cow.milkReady = false;\n" +
-          "      cow.milkCooldown = 0;\n" +
-          "      cow.trust = Math.min(100, Math.round((cow.trust || 50) + 3));\n" +
-          "      DF.State.markDirty();\n" +
-          "      return quality;\n" +
-          "    },\n\n" +
-          "    milkAllReadyCows: function () {\n" +
-          "      var animals = DF.State.get().animals;\n" +
-          "      var count = 0;\n" +
-          "      for (var i = 0; i < animals.length; i++) {\n" +
-          "        var a = animals[i];\n" +
-          '        if (a.species === "cow" && a.role === "cow" && a.milkReady && !a.sick) {\n' +
-          "          if (this.milkCow(a)) count++;\n" +
-          "        }\n" +
-          "      }\n" +
-          "      return count;\n" +
-          "    },\n\n" +
-          "    breedCalf: function () {\n" +
-          "      var st = DF.State.get();\n" +
-          "      var cfg = DF.Data.COW_CONFIG;\n" +
-          "      if (this.getCowCount() >= cfg.barnCapacity) {\n" +
-          '        return { ok: false, reason: "Barn is at full capacity (" + cfg.barnCapacity + " cattle)." };\n' +
-          "      }\n" +
-          "      if (this.getAdultCowCount() < 2) {\n" +
-          '        return { ok: false, reason: "Need at least 2 adult cows to raise a calf." };\n' +
-          "      }\n" +
-          "      if (st.barn.hay < 30) {\n" +
-          '        return { ok: false, reason: "Stock the barn hay rack first." };\n' +
-          "      }\n" +
-          '      var breeds = ["holstein", "jersey", "brown_swiss"];\n' +
-          "      var breedId = breeds[Math.floor(Math.random() * breeds.length)];\n" +
-          "      var name = cfg.calfNames[Math.floor(Math.random() * cfg.calfNames.length)];\n" +
-          "      var pt = randomPasturePoint();\n" +
-          '      var id = "calf_" + Date.now() + "_" + Math.floor(Math.random() * 999);\n' +
-          '      var calf = createCow(id, name, breedId, "calf", 1, pt.x, pt.y);\n' +
-          "      st.animals.push(calf);\n" +
-          "      st.barn.hay = Math.max(0, st.barn.hay - 20);\n" +
-          "      DF.State.markDirty();\n" +
-          "      return { ok: true, calf: calf };\n" +
-          "    },\n\n" +
-          "    buyCow: function (breedId) {\n" +
-          "      var st = DF.State.get();\n" +
-          "      var cfg = DF.Data.COW_CONFIG;\n" +
-          "      if (this.getCowCount() >= cfg.barnCapacity) {\n" +
-          '        return { ok: false, reason: "Barn is full (" + cfg.barnCapacity + " cattle max)." };\n' +
-          "      }\n" +
-          "      if (!DF.Economy.spendMoney(cfg.buyCowPrice)) {\n" +
-          '        return { ok: false, reason: "Need " + cfg.buyCowPrice + " Coins." };\n' +
-          "      }\n" +
-          "      var name = cfg.calfNames[Math.floor(Math.random() * cfg.calfNames.length)];\n" +
-          "      var pt = randomPasturePoint();\n" +
-          '      var id = "cow_" + Date.now() + "_" + Math.floor(Math.random() * 999);\n' +
-          '      var cow = createCow(id, name, breedId || "brown_swiss", "cow", 240, pt.x, pt.y);\n' +
-          "      st.animals.push(cow);\n" +
-          "      DF.State.markDirty();\n" +
-          "      return { ok: true, cow: cow };\n" +
-          "    },\n\n" +
-          "    sellCow: function (animalId) {\n" +
-          "      var st = DF.State.get();\n" +
-          "      var cfg = DF.Data.COW_CONFIG;\n" +
-          "      for (var i = 0; i < st.animals.length; i++) {\n" +
-          "        var a = st.animals[i];\n" +
-          "        if (a.id === animalId) {\n" +
-          '          var price = a.role === "calf" ? cfg.sellCalfPrice : cfg.sellCowPrice;\n' +
-          "          st.animals.splice(i, 1);\n" +
-          "          DF.Economy.addMoney(price);\n" +
-          "          DF.State.setSelection(null);\n" +
-          "          return { ok: true, name: a.name, price: price };\n" +
-          "        }\n" +
-          "      }\n" +
-          "      return { ok: false };\n" +
+          "        plot.threat = null;"
+      },
+      {
+        desc: "Add orchard planting/harvesting, protections, seed saving, and storage upgrade methods",
+        search:
+          "      return false;\n" +
           "    }\n\n" +
-          "    // ANCHOR: animals_methods"
+          "    // ANCHOR: crops_methods",
+        replace:
+          "      return false;\n" +
+          "    },\n\n" +
+          "    // PHASE9B_ORCHARDS_THREATS\n" +
+          "    plantOrchardTree: function (cropId) {\n" +
+          "      var spec = DF.Data.CROPS[cropId];\n" +
+          '      if (!spec || !spec.isOrchard) return { ok: false, reason: "Invalid orchard tree." };\n' +
+          "      var trees = DF.State.get().orchard.trees;\n" +
+          "      var empty = null;\n" +
+          "      for (var i = 0; i < trees.length; i++) {\n" +
+          "        if (!trees[i].cropId) { empty = trees[i]; break; }\n" +
+          "      }\n" +
+          '      if (!empty) return { ok: false, reason: "All 12 orchard spots are planted!" };\n' +
+          '      if (!DF.Economy.spendMoney(spec.seedCost)) return { ok: false, reason: "Need " + spec.seedCost + " Coins." };\n' +
+          "      empty.cropId = cropId;\n" +
+          "      empty.stage = 0;\n" +
+          "      empty.progress = 0;\n" +
+          "      DF.State.markDirty();\n" +
+          "      return { ok: true, name: spec.name };\n" +
+          "    },\n\n" +
+          "    getRipeOrchardCount: function () {\n" +
+          "      var trees = DF.State.get().orchard.trees;\n" +
+          "      var n = 0;\n" +
+          "      for (var i = 0; i < trees.length; i++) {\n" +
+          "        if (trees[i].cropId && trees[i].stage >= 3) n++;\n" +
+          "      }\n" +
+          "      return n;\n" +
+          "    },\n\n" +
+          "    harvestAllOrchard: function () {\n" +
+          "      var st = DF.State.get();\n" +
+          "      var trees = st.orchard.trees;\n" +
+          "      var total = 0;\n" +
+          "      for (var i = 0; i < trees.length; i++) {\n" +
+          "        var tr = trees[i];\n" +
+          "        if (tr.cropId && tr.stage >= 3) {\n" +
+          "          var beeM = DF.Animals && DF.Animals.getPollinationBonusAt ? DF.Animals.getPollinationBonusAt(tr.x, tr.y) : 1.0;\n" +
+          "          var qty = beeM > 1.05 ? 2 : 1;\n" +
+          '          var grade = beeM > 1.25 ? "prize" : "choice";\n' +
+          '          var hKey = tr.cropId + "_" + grade;\n' +
+          "          st.inventory.harvest[hKey] = (st.inventory.harvest[hKey] || 0) + qty;\n" +
+          "          tr.stage = 2;\n" +
+          "          tr.progress = 0;\n" +
+          "          total += qty;\n" +
+          "        }\n" +
+          "      }\n" +
+          "      if (total > 0) DF.State.markDirty();\n" +
+          "      return total;\n" +
+          "    },\n\n" +
+          "    buildScarecrow: function () {\n" +
+          "      var st = DF.State.get();\n" +
+          "      var cost = DF.Data.FIELD_PROTECTIONS.scarecrowCost;\n" +
+          '      if (st.fieldProtections.scarecrow) return { ok: false, reason: "Scarecrow already built." };\n' +
+          '      if (!DF.Economy.spendMoney(cost)) return { ok: false, reason: "Need " + cost + " Coins." };\n' +
+          "      st.fieldProtections.scarecrow = true;\n" +
+          "      for (var i = 0; i < st.plots.length; i++) {\n" +
+          '        if (st.plots[i].threat === "birds") st.plots[i].threat = null;\n' +
+          "      }\n" +
+          "      DF.State.markDirty();\n" +
+          "      return { ok: true };\n" +
+          "    },\n\n" +
+          "    buyFrostCloth: function () {\n" +
+          "      var st = DF.State.get();\n" +
+          "      var cost = DF.Data.FIELD_PROTECTIONS.frostClothCost;\n" +
+          '      if (st.fieldProtections.frostCloth) return { ok: false, reason: "Frost Cloths already owned." };\n' +
+          '      if (!DF.Economy.spendMoney(cost)) return { ok: false, reason: "Need " + cost + " Coins." };\n' +
+          "      st.fieldProtections.frostCloth = true;\n" +
+          "      DF.State.markDirty();\n" +
+          "      return { ok: true };\n" +
+          "    },\n\n" +
+          "    saveSeedsFromHarvest: function () {\n" +
+          "      var inv = DF.State.get().inventory;\n" +
+          "      var keys = Object.keys(inv.harvest || {});\n" +
+          "      for (var i = 0; i < keys.length; i++) {\n" +
+          "        if ((inv.harvest[keys[i]] || 0) <= 0) continue;\n" +
+          '        var parts = keys[i].split("_");\n' +
+          "        parts.pop();\n" +
+          '        var cropId = parts.join("_");\n' +
+          "        var spec = DF.Data.CROPS[cropId];\n" +
+          "        if (spec && !spec.isOrchard) {\n" +
+          "          inv.harvest[keys[i]] -= 1;\n" +
+          "          inv.seeds[cropId] = (inv.seeds[cropId] || 0) + 3;\n" +
+          "          DF.State.markDirty();\n" +
+          "          return { ok: true, name: spec.name };\n" +
+          "        }\n" +
+          "      }\n" +
+          '      return { ok: false, reason: "Harvest a field crop first to save seeds." };\n' +
+          "    },\n\n" +
+          "    getStorageCapacity: function (kind) {\n" +
+          "      var st = DF.State.get().storage;\n" +
+          "      var cfg = DF.Data.STORAGE_UPGRADES;\n" +
+          '      var lvl = kind === "silo" ? st.siloLevel : kind === "barn" ? st.barnLevel : st.cellarLevel;\n' +
+          "      return cfg.baseCapacity + (lvl - 1) * cfg.perLevelBonus;\n" +
+          "    },\n\n" +
+          "    upgradeStorage: function (kind) {\n" +
+          "      var st = DF.State.get().storage;\n" +
+          "      var cfg = DF.Data.STORAGE_UPGRADES;\n" +
+          '      var prop = kind === "silo" ? "siloLevel" : kind === "barn" ? "barnLevel" : "cellarLevel";\n' +
+          "      var cur = st[prop] || 1;\n" +
+          '      if (cur >= cfg.maxLevel) return { ok: false, reason: "Already at max level." };\n' +
+          "      var cost = cfg.levelCosts[cur];\n" +
+          '      if (!DF.Economy.spendMoney(cost)) return { ok: false, reason: "Need " + cost + " Coins." };\n' +
+          "      st[prop] = cur + 1;\n" +
+          "      DF.State.markDirty();\n" +
+          "      return { ok: true, level: st[prop], cap: this.getStorageCapacity(kind) };\n" +
+          "    }\n\n" +
+          "    // ANCHOR: crops_methods"
       }
     ]
   },
@@ -378,48 +337,62 @@ const PATCHES = [
     file: "js/renderer.js",
     edits: [
       {
-        desc: "Show milk-ready droplet badge above ready cows",
-        search:
-          "        ctx.drawImage(cowSprite, -56, -52);\n" +
-          "        ctx.restore();",
+        desc: "Draw pest and bird threat indicators on plots",
+        search: "      // Weeds overlay",
         replace:
-          "        ctx.drawImage(cowSprite, -56, -52);\n" +
-          "        ctx.restore();\n" +
-          "        // PHASE7_COW_CARE: Milk-ready badge\n" +
-          '        if (a.role === "cow" && a.milkReady && !a.sick) {\n' +
-          '          ctx.fillStyle = "#f7f3e6";\n' +
-          '          ctx.strokeStyle = "#6d7f59";\n' +
-          "          ctx.lineWidth = 1.5;\n" +
-          "          ctx.beginPath();\n" +
-          "          ctx.arc(a.x + 18, a.y - 34, 7.5, 0, Math.PI * 2);\n" +
-          "          ctx.fill();\n" +
-          "          ctx.stroke();\n" +
-          '          ctx.fillStyle = "#4fa3c7";\n' +
-          "          ctx.beginPath();\n" +
-          "          ctx.moveTo(a.x + 18, a.y - 39);\n" +
-          "          ctx.quadraticCurveTo(a.x + 22, a.y - 33, a.x + 18, a.y - 30);\n" +
-          "          ctx.quadraticCurveTo(a.x + 14, a.y - 33, a.x + 18, a.y - 39);\n" +
-          "          ctx.fill();\n" +
-          "        }"
+          "      // PHASE9B_ORCHARDS_THREATS: Pest & Bird threat indicators\n" +
+          '      if (p.threat === "pests") {\n' +
+          '        ctx.fillStyle = "#5c2618";\n' +
+          "        ctx.beginPath(); ctx.arc(p.x + 22, p.y + 24, 3.2, 0, Math.PI * 2); ctx.fill();\n" +
+          "        ctx.beginPath(); ctx.arc(p.x + 48, p.y + 42, 3.2, 0, Math.PI * 2); ctx.fill();\n" +
+          '        ctx.fillStyle = "#d94a38";\n' +
+          "        ctx.beginPath(); ctx.arc(p.x + 12, p.y + 12, 5, 0, Math.PI * 2); ctx.fill();\n" +
+          '      } else if (p.threat === "birds") {\n' +
+          '        ctx.strokeStyle = "#2b2826";\n' +
+          "        ctx.lineWidth = 2;\n" +
+          "        ctx.beginPath();\n" +
+          "        ctx.moveTo(p.x + 26, p.y + 24); ctx.quadraticCurveTo(p.x + 34, p.y + 16, p.x + 40, p.y + 24);\n" +
+          "        ctx.quadraticCurveTo(p.x + 46, p.y + 16, p.x + 54, p.y + 24);\n" +
+          "        ctx.stroke();\n" +
+          "      }\n\n" +
+          "      // Weeds overlay"
       },
       {
-        desc: "Draw barn hay rack and bedding freshness indicator",
+        desc: "Draw Scarecrow and 4-stage live Apple & Pear Orchard trees",
         search: "    // Simple Sell Stall awning at Village Market Road",
         replace:
-          "    // PHASE7_COW_CARE: Barn hay rack & bedding indicator\n" +
-          "    var barn = st.barn;\n" +
-          "    if (barn) {\n" +
-          "      // Hay rack beside barn door\n" +
+          "    // PHASE9B_ORCHARDS_THREATS: Field Scarecrow\n" +
+          "    if (st.fieldProtections && st.fieldProtections.scarecrow) {\n" +
+          "      var scx = 834, scy = 740;\n" +
+          '      ctx.strokeStyle = "#6e4b2c";\n' +
+          "      ctx.lineWidth = 4;\n" +
+          "      ctx.beginPath();\n" +
+          "      ctx.moveTo(scx, scy + 22); ctx.lineTo(scx, scy - 16);\n" +
+          "      ctx.moveTo(scx - 16, scy - 4); ctx.lineTo(scx + 16, scy - 4);\n" +
+          "      ctx.stroke();\n" +
+          '      ctx.fillStyle = "#d4a84f";\n' +
+          "      ctx.beginPath(); ctx.arc(scx, scy - 16, 7, 0, Math.PI * 2); ctx.fill();\n" +
+          '      ctx.fillStyle = "#7a5330";\n' +
+          "      ctx.beginPath(); ctx.ellipse(scx, scy - 21, 12, 3.5, 0, 0, Math.PI * 2); ctx.fill();\n" +
+          "    }\n\n" +
+          "    // Live Orchard Trees (Sapling -> Fruiting)\n" +
+          "    var oTrees = st.orchard ? st.orchard.trees : [];\n" +
+          "    for (var oi = 0; oi < oTrees.length; oi++) {\n" +
+          "      var tr = oTrees[oi];\n" +
+          "      if (!tr.cropId) continue;\n" +
+          "      var tSpec = DF.Data.CROPS[tr.cropId];\n" +
+          "      var r = tr.stage === 0 ? 11 : tr.stage === 1 ? 18 : 26;\n" +
           '      ctx.fillStyle = "#5c3f24";\n' +
-          "      ctx.fillRect(584, 342, 46, 22);\n" +
-          "      var hayW = Math.round(40 * (barn.hay / 100));\n" +
-          "      if (hayW > 0) {\n" +
-          '        ctx.fillStyle = "#d9b452";\n' +
-          "        ctx.fillRect(587, 345, hayW, 16);\n" +
+          "      ctx.fillRect(tr.x - 3, tr.y - 6, 6, 14);\n" +
+          '      ctx.fillStyle = tr.stage === 0 ? "#7bb34d" : "#4a7832";\n' +
+          "      ctx.beginPath(); ctx.arc(tr.x, tr.y - 10, r, 0, Math.PI * 2); ctx.fill();\n" +
+          "      if (tr.stage >= 3 && tSpec) {\n" +
+          "        ctx.fillStyle = tSpec.ripeColor;\n" +
+          "        var fPts = [[-10, -14], [9, -16], [0, -4], [-8, -2], [11, -5]];\n" +
+          "        for (var fi = 0; fi < fPts.length; fi++) {\n" +
+          "          ctx.beginPath(); ctx.arc(tr.x + fPts[fi][0], tr.y + fPts[fi][1], 4, 0, Math.PI * 2); ctx.fill();\n" +
+          "        }\n" +
           "      }\n" +
-          "      // Straw bedding patch near barn entrance\n" +
-          '      ctx.fillStyle = barn.bedding > 55 ? "rgba(218, 190, 108, 0.55)" : "rgba(110, 84, 52, 0.55)";\n' +
-          "      ctx.fillRect(420, 496, 118, 22);\n" +
           "    }\n\n" +
           "    // Simple Sell Stall awning at Village Market Road"
       }
@@ -429,136 +402,123 @@ const PATCHES = [
     file: "js/ui.js",
     edits: [
       {
-        desc: "Show Eggs, Milk, and Feed in top HUD pantry pill",
-        search:
-          '        els.pantry.textContent = "Eggs: " + eggTotal + " · Feed: " + st.inventory.poultryFeed;',
-        replace:
-          "        // PHASE7_COW_CARE\n" +
-          "        var milkTotal = DF.Economy.getTotalCarriedMilk();\n" +
-          '        els.pantry.textContent = "Eggs: " + eggTotal + " · Milk: " + milkTotal + " · Feed: " + st.inventory.poultryFeed + "/" + st.inventory.cattleFeed;'
-      },
-      {
-        desc: "Show milk readiness and calf growth in Cow Inspector body",
-        search:
-          "          els.inspectorBody.textContent =\n" +
-          '            "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) +\n' +
-          '            "% · Trust: " + Math.round(a.trust || 0) + "% · Activity: " + a.aiState + ".";',
-        replace:
-          "          var cowExtra = a.role === \"calf\"\n" +
-          '            ? " Growing (" + Math.min(100, Math.round(((a.growTimer || 0) / DF.Data.COW_CONFIG.calfGrowSeconds) * 100)) + "%)."\n' +
-          "            : a.milkReady\n" +
-          '              ? " Ready to milk (" + DF.Data.MILK_QUALITIES[DF.Animals.getMilkQualityForCow(a)].name + ")."\n' +
-          '              : " Grazing to produce milk.";\n' +
-          "          els.inspectorBody.textContent =\n" +
-          '            "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) +\n' +
-          '            "% · Trust: " + Math.round(a.trust || 0) + "%." + cowExtra;'
-      },
-      {
-        desc: "Add Barn care, Cow milking/brushing, and Market milk/cattle actions",
+        desc: "Add Orchard, Root Cellar, Silo Storage Upgrade, Scarecrow, and Rare Seed actions",
         search: "      // ANCHOR: ui_inspector_render",
         replace:
-          "      // PHASE7_COW_CARE\n" +
-          '      if (selection.type === "zone" && selection.id === "barn") {\n' +
-          "        var stB = DF.State.get();\n" +
-          "        var readyMilk = DF.Animals.getReadyMilkCount();\n" +
-          "        var herdN = DF.Animals.getCowCount();\n" +
-          "        els.inspectorBody.textContent =\n" +
-          '          "Hay: " + Math.round(stB.barn.hay) + "% · Bedding: " + Math.round(stB.barn.bedding) +\n' +
-          '          "% · Herd: " + herdN + "/" + DF.Data.COW_CONFIG.barnCapacity + " · Ready to milk: " + readyMilk + ".";\n\n' +
-          '        addBtn("Milk Ready (" + readyMilk + ")", "btn-gold", function () {\n' +
-          "          var got = DF.Animals.milkAllReadyCows();\n" +
-          "          DF.Audio.playClick(620);\n" +
-          "          DF.UI.refreshHUD();\n" +
-          "          DF.UI.showInspector(DF.State.get().selection);\n" +
-          '          DF.UI.showToast("Milked " + got + " cow" + (got === 1 ? "" : "s") + "!");\n' +
-          "        }, readyMilk === 0);\n\n" +
-          '        addBtn("Feed Herd (1 bale)", "btn-primary", function () {\n' +
-          "          if (DF.Animals.feedBarn()) {\n" +
-          "            DF.Audio.playClick(490);\n" +
+          "      // PHASE9B_ORCHARDS_THREATS\n" +
+          '      if (selection.type === "plot" && selection.data.threat) {\n' +
+          '        els.inspectorBody.textContent += " Active threat: " + selection.data.threat.toUpperCase() + " — use the Protect tool to clear!";\n' +
+          '      } else if (selection.type === "zone" && selection.id === "orchard") {\n' +
+          "        var trees = DF.State.get().orchard.trees;\n" +
+          "        var plantedN = 0;\n" +
+          "        for (var ot = 0; ot < trees.length; ot++) if (trees[ot].cropId) plantedN++;\n" +
+          "        var ripeN = DF.Crops.getRipeOrchardCount();\n" +
+          '        els.inspectorBody.textContent = "Trees planted: " + plantedN + "/12 · Ripe fruiting trees: " + ripeN + ". Bees from the Apiary boost orchard yields!";\n' +
+          '        addBtn("Harvest Ripe Fruit (" + ripeN + ")", "btn-gold", function () {\n' +
+          "          var got = DF.Crops.harvestAllOrchard();\n" +
+          "          if (got > 0) {\n" +
+          "            DF.Audio.playClick(640);\n" +
           "            DF.UI.refreshHUD();\n" +
           "            DF.UI.showInspector(DF.State.get().selection);\n" +
-          '            DF.UI.showToast("Filled the barn hay rack!");\n' +
-          "          } else {\n" +
-          '            DF.UI.showToast("Out of cattle feed! Buy bales at the Village Market Road.");\n' +
+          '            DF.UI.showToast("Harvested " + got + " baskets of orchard fruit!");\n' +
           "          }\n" +
-          "        }, stB.inventory.cattleFeed <= 0);\n\n" +
-          '        addBtn("Fresh Bedding", "", function () {\n' +
-          "          DF.Animals.refreshBedding();\n" +
-          "          DF.Audio.playClick(430);\n" +
-          "          DF.UI.showInspector(DF.State.get().selection);\n" +
-          '          DF.UI.showToast("Laid fresh golden straw bedding.");\n' +
-          "        }, false);\n\n" +
-          '        addBtn("Breed Calf", "", function () {\n' +
-          "          var res = DF.Animals.breedCalf();\n" +
+          "        }, ripeN === 0);\n" +
+          '        addBtn("Plant Apple Sapling (28c)", "btn-primary", function () {\n' +
+          '          var res = DF.Crops.plantOrchardTree("apple");\n' +
           "          if (res.ok) {\n" +
-          "            DF.Audio.playClick(590);\n" +
+          "            DF.Audio.playClick(540);\n" +
+          "            DF.UI.refreshHUD();\n" +
           "            DF.UI.showInspector(DF.State.get().selection);\n" +
-          '            DF.UI.showToast("A calf named " + res.calf.name + " was born!");\n' +
-          "          } else {\n" +
-          "            DF.UI.showToast(res.reason);\n" +
-          "          }\n" +
+          '            DF.UI.showToast("Planted an Apple sapling!");\n' +
+          "          } else { DF.UI.showToast(res.reason); }\n" +
+          "        }, DF.Economy.getMoney() < 28);\n" +
+          '        addBtn("Plant Pear Sapling (30c)", "btn-primary", function () {\n' +
+          '          var res = DF.Crops.plantOrchardTree("pear");\n' +
+          "          if (res.ok) {\n" +
+          "            DF.Audio.playClick(540);\n" +
+          "            DF.UI.refreshHUD();\n" +
+          "            DF.UI.showInspector(DF.State.get().selection);\n" +
+          '            DF.UI.showToast("Planted a Pear sapling!");\n' +
+          "          } else { DF.UI.showToast(res.reason); }\n" +
+          "        }, DF.Economy.getMoney() < 30);\n" +
+          '      } else if (selection.type === "zone" && selection.id === "cellar") {\n' +
+          "        var cLvl = DF.State.get().storage.cellarLevel;\n" +
+          "        var cCap = DF.Crops.getStorageCapacity(\"cellar\");\n" +
+          "        var uCfg = DF.Data.STORAGE_UPGRADES;\n" +
+          '        els.inspectorBody.textContent = "Root Cellar Level " + cLvl + "/" + uCfg.maxLevel + " (Capacity: " + cCap + "). Save seeds from your best harvests or expand cool storage.";\n' +
+          '        addBtn("Save 3 Seeds from 1 Crop", "btn-primary", function () {\n' +
+          "          var res = DF.Crops.saveSeedsFromHarvest();\n" +
+          "          if (res.ok) {\n" +
+          "            DF.Audio.playClick(580);\n" +
+          "            DF.UI.refreshHUD();\n" +
+          '            DF.UI.showToast("Saved 3 " + res.name + " seeds!");\n' +
+          "          } else { DF.UI.showToast(res.reason); }\n" +
           "        }, false);\n" +
-          '      } else if (selection.type === "animal" && selection.data.species === "cow") {\n' +
-          "        var cowTarget = selection.data;\n" +
-          '        if (cowTarget.role === "cow") {\n' +
-          '          addBtn(cowTarget.milkReady ? "Milk " + cowTarget.name : "Milked", "btn-gold", function () {\n' +
-          "            var q = DF.Animals.milkCow(cowTarget);\n" +
-          "            if (q) {\n" +
-          "              DF.Audio.playClick(640);\n" +
+          "        if (cLvl < uCfg.maxLevel) {\n" +
+          "          var cCost = uCfg.levelCosts[cLvl];\n" +
+          '          addBtn("Upgrade Cellar (" + cCost + "c)", "btn-gold", function () {\n' +
+          '            var res = DF.Crops.upgradeStorage("cellar");\n' +
+          "            if (res.ok) {\n" +
+          "              DF.Audio.playClick(620);\n" +
           "              DF.UI.refreshHUD();\n" +
           "              DF.UI.showInspector(DF.State.get().selection);\n" +
-          '              DF.UI.showToast("Collected " + DF.Data.MILK_QUALITIES[q].name + " from " + cowTarget.name + "!");\n' +
-          "            }\n" +
-          "          }, !cowTarget.milkReady || cowTarget.sick);\n" +
-          "        }\n\n" +
-          '        addBtn("Brush (+Trust)", "btn-primary", function () {\n' +
-          "          DF.Animals.brushCow(cowTarget);\n" +
-          "          DF.Audio.playClick(540);\n" +
-          "          DF.UI.showInspector(DF.State.get().selection);\n" +
-          '          DF.UI.showToast("Brushed " + cowTarget.name + "\'s coat! (+Trust & Mood)");\n' +
-          "        }, false);\n\n" +
-          '        var cSell = cowTarget.role === "calf" ? DF.Data.COW_CONFIG.sellCalfPrice : DF.Data.COW_CONFIG.sellCowPrice;\n' +
-          '        addBtn("Sell (+" + cSell + "c)", "", function () {\n' +
-          "          var res = DF.Animals.sellCow(cowTarget.id);\n" +
-          "          if (res.ok) {\n" +
-          "            DF.Audio.playClick(510);\n" +
-          "            DF.UI.refreshHUD();\n" +
-          "            DF.UI.hideInspector();\n" +
-          '            DF.UI.showToast("Sold " + res.name + " for " + res.price + " Coins.");\n' +
-          "          }\n" +
-          "        }, false);\n" +
+          '              DF.UI.showToast("Root Cellar upgraded to Level " + res.level + "!");\n' +
+          "            } else { DF.UI.showToast(res.reason); }\n" +
+          "          }, DF.Economy.getMoney() < cCost);\n" +
+          "        }\n" +
+          '      } else if (selection.type === "zone" && selection.id === "silo") {\n' +
+          "        var sLvl = DF.State.get().storage.siloLevel;\n" +
+          "        var sCfg = DF.Data.STORAGE_UPGRADES;\n" +
+          "        if (sLvl < sCfg.maxLevel) {\n" +
+          "          var sCost = sCfg.levelCosts[sLvl];\n" +
+          '          addBtn("Upgrade Silo Lv." + (sLvl + 1) + " (" + sCost + "c)", "btn-gold", function () {\n' +
+          '            var res = DF.Crops.upgradeStorage("silo");\n' +
+          "            if (res.ok) {\n" +
+          "              DF.Audio.playClick(620);\n" +
+          "              DF.UI.refreshHUD();\n" +
+          "              DF.UI.showInspector(DF.State.get().selection);\n" +
+          '              DF.UI.showToast("Grain Silo upgraded to Level " + res.level + "!");\n' +
+          "            } else { DF.UI.showToast(res.reason); }\n" +
+          "          }, DF.Economy.getMoney() < sCost);\n" +
+          "        }\n" +
+          '      } else if (selection.type === "zone" && selection.id === "crops") {\n' +
+          "        var fp = DF.State.get().fieldProtections;\n" +
+          "        var fCfg = DF.Data.FIELD_PROTECTIONS;\n" +
+          "        if (!fp.scarecrow) {\n" +
+          '          addBtn("Build Scarecrow (" + fCfg.scarecrowCost + "c)", "btn-gold", function () {\n' +
+          "            var res = DF.Crops.buildScarecrow();\n" +
+          "            if (res.ok) {\n" +
+          "              DF.Audio.playClick(600);\n" +
+          "              DF.UI.refreshHUD();\n" +
+          "              DF.UI.showInspector(DF.State.get().selection);\n" +
+          '              DF.UI.showToast("Built Scarecrow! Birds will stay away from crops.");\n' +
+          "            } else { DF.UI.showToast(res.reason); }\n" +
+          "          }, DF.Economy.getMoney() < fCfg.scarecrowCost);\n" +
+          "        }\n" +
+          "        if (!fp.frostCloth) {\n" +
+          '          addBtn("Buy Frost Cloths (" + fCfg.frostClothCost + "c)", "btn-primary", function () {\n' +
+          "            var res = DF.Crops.buyFrostCloth();\n" +
+          "            if (res.ok) {\n" +
+          "              DF.Audio.playClick(560);\n" +
+          "              DF.UI.refreshHUD();\n" +
+          "              DF.UI.showInspector(DF.State.get().selection);\n" +
+          '              DF.UI.showToast("Frost Cloths ready to protect crops from cold snaps!");\n' +
+          "            } else { DF.UI.showToast(res.reason); }\n" +
+          "          }, DF.Economy.getMoney() < fCfg.frostClothCost);\n" +
+          "        }\n" +
           '      } else if (selection.type === "zone" && selection.id === "market_gate") {\n' +
-          "        var milkCount = DF.Economy.getTotalCarriedMilk();\n" +
-          "        var milkVal = DF.Economy.getCarriedMilkValue();\n" +
-          "        var cowCfg = DF.Data.COW_CONFIG;\n" +
-          '        addBtn("Sell All Milk (" + milkCount + " · +" + milkVal + "c)", "btn-gold", function () {\n' +
-          "          var res = DF.Economy.sellAllMilk();\n" +
-          "          if (res.count > 0) {\n" +
-          "            DF.Audio.playClick(660);\n" +
+          "        var rSeeds = DF.State.get().rareSeeds || 0;\n" +
+          "        if (rSeeds > 0) {\n" +
+          "          var rVal = rSeeds * DF.Data.FIELD_PROTECTIONS.rareSeedSellPrice;\n" +
+          '          addBtn("Sell Rare Seeds (" + rSeeds + " · +" + rVal + "c)", "btn-gold", function () {\n' +
+          "            DF.State.get().rareSeeds = 0;\n" +
+          "            DF.Economy.addMoney(rVal);\n" +
+          "            DF.Audio.playClick(680);\n" +
           "            DF.UI.refreshHUD();\n" +
           "            DF.UI.showInspector(DF.State.get().selection);\n" +
-          '            DF.UI.showToast("Sold " + res.count + " milk for " + res.earned + " Coins!");\n' +
-          "          }\n" +
-          "        }, milkCount === 0);\n\n" +
-          '        addBtn("Buy Cattle Feed (" + cowCfg.cattleFeedBundleQty + " · " + cowCfg.cattleFeedBundleCost + "c)", "btn-primary", function () {\n' +
-          "          if (DF.Economy.buyCattleFeed()) {\n" +
-          "            DF.Audio.playClick(510);\n" +
-          "            DF.UI.refreshHUD();\n" +
-          "            DF.UI.showInspector(DF.State.get().selection);\n" +
-          '            DF.UI.showToast("Bought " + cowCfg.cattleFeedBundleQty + " bales of cattle feed.");\n' +
-          "          }\n" +
-          "        }, DF.Economy.getMoney() < cowCfg.cattleFeedBundleCost);\n\n" +
-          '        addBtn("Buy Brown Swiss Cow (" + cowCfg.buyCowPrice + "c)", "", function () {\n' +
-          '          var res = DF.Animals.buyCow("brown_swiss");\n' +
-          "          if (res.ok) {\n" +
-          "            DF.Audio.playClick(610);\n" +
-          "            DF.UI.refreshHUD();\n" +
-          "            DF.UI.showInspector(DF.State.get().selection);\n" +
-          '            DF.UI.showToast("Welcomed " + res.cow.name + " (Brown Swiss) to the pasture!");\n' +
-          "          } else {\n" +
-          "            DF.UI.showToast(res.reason);\n" +
-          "          }\n" +
-          "        }, DF.Economy.getMoney() < cowCfg.buyCowPrice);\n" +
+          '            DF.UI.showToast("Sold " + rSeeds + " Rare Heirloom Seeds for " + rVal + " Coins!");\n' +
+          "          }, false);\n" +
+          "        }\n" +
           "      }\n\n" +
           "      // ANCHOR: ui_inspector_render"
       }
@@ -585,11 +545,11 @@ function run() {
   }
 
   if (alreadyAppliedCount === PATCHES.length) {
-    console.log("Phase 7 patch is already applied. Nothing to do.");
+    console.log("Phase 9B patch is already applied. Nothing to do.");
     process.exit(0);
   }
   if (alreadyAppliedCount > 0) {
-    console.error("[ERROR] Partial Phase 7 state detected. Aborting without changes.");
+    console.error("[ERROR] Partial Phase 9B state detected. Aborting without changes.");
     process.exit(1);
   }
 
@@ -611,7 +571,7 @@ function run() {
   }
 
   console.log(
-    APPLY ? "Applying Phase 7 (Cow Care, Milking & Calves):" : "Dry run — planned Phase 7 changes:"
+    APPLY ? "Applying Phase 9B (Orchards, Threats & Storage):" : "Dry run — planned Phase 9B changes:"
   );
   planned.forEach((line) => console.log(line));
 
@@ -624,7 +584,7 @@ function run() {
     const entry = loaded.get(patch.file);
     writeWithEol(path.join(root, patch.file), entry.nextText, entry.eol);
   }
-  console.log("\nPhase 7 applied successfully.");
+  console.log("\nPhase 9B applied successfully.");
 }
 
 run();

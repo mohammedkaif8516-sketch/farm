@@ -79,6 +79,31 @@
         });
       }
 
+      // PHASE9A_FIELD_CROPS: Field Toolbar
+      els.seedSelect = document.getElementById("seed-select");
+      els.toolBtns = document.querySelectorAll("#field-toolbar .tool-btn");
+      if (els.toolBtns) {
+        for (var ti = 0; ti < els.toolBtns.length; ti++) {
+          (function (btn) {
+            btn.addEventListener("click", function () {
+              var tool = btn.getAttribute("data-tool");
+              DF.State.get().activeTool = tool;
+              for (var j = 0; j < els.toolBtns.length; j++) {
+                els.toolBtns[j].classList.toggle("active", els.toolBtns[j] === btn);
+              }
+              DF.Audio.playClick(500);
+              if (tool !== "pan") DF.UI.showToast("Tool: " + btn.textContent + " — drag across plots!");
+            });
+          })(els.toolBtns[ti]);
+        }
+      }
+      if (els.seedSelect) {
+        els.seedSelect.addEventListener("change", function () {
+          DF.State.get().selectedSeed = els.seedSelect.value;
+          DF.Audio.playClick(520);
+        });
+      }
+
       // ANCHOR: ui_init_bindings
       this.refreshHUD();
     },
@@ -98,7 +123,31 @@
         var eggTotal = DF.Economy.getTotalCarriedEggs();
         // PHASE7_COW_CARE
         var milkTotal = DF.Economy.getTotalCarriedMilk();
-        els.pantry.textContent = "Eggs: " + eggTotal + " · Milk: " + milkTotal + " · Feed: " + st.inventory.poultryFeed + "/" + st.inventory.cattleFeed;
+        var duckEggTotal = DF.Economy.getCarriedDuckEggs();
+        var duckPart = duckEggTotal > 0 ? " · Duck Eggs: " + duckEggTotal : "";
+        var woolN = DF.Economy.getCarriedWool();
+        var gMilkN = DF.Economy.getCarriedGoatMilk();
+        var honeyN = DF.Economy.getCarriedHoney();
+        var hayN = DF.Economy.getCarriedHayBales();
+        var penPart = (woolN > 0 ? " · Wool: " + woolN : "") + (gMilkN > 0 ? " · Goat Milk: " + gMilkN : "") + (honeyN > 0 ? " · Honey: " + honeyN : "") + (hayN > 0 ? " · Hay: " + hayN : "");
+        els.pantry.textContent = "Eggs: " + eggTotal + duckPart + " · Milk: " + milkTotal + penPart + " · Feed: " + st.inventory.poultryFeed + "/" + st.inventory.cattleFeed;
+      }
+      // PHASE9A_FIELD_CROPS: Refresh seed dropdown counts
+      if (els.seedSelect) {
+        var stS = DF.State.get();
+        var seeds = stS.inventory.seeds || {};
+        var curVal = stS.selectedSeed || "wheat";
+        els.seedSelect.innerHTML = "";
+        var cKeys = Object.keys(DF.Data.CROPS);
+        for (var ci = 0; ci < cKeys.length; ci++) {
+          var sp = DF.Data.CROPS[cKeys[ci]];
+          if (sp.isOrchard) continue;
+          var opt = document.createElement("option");
+          opt.value = sp.id;
+          opt.textContent = sp.name + " (" + (seeds[sp.id] || 0) + ")";
+          if (sp.id === curVal) opt.selected = true;
+          els.seedSelect.appendChild(opt);
+        }
       }
       // ANCHOR: ui_refresh_hud
     },
@@ -141,6 +190,50 @@
           els.inspectorBody.textContent =
             "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) +
             "% · Trust: " + Math.round(a.trust || 0) + "%." + cowExtra;
+        } else if (a.species === "duck") {
+          // PHASE7A_DUCKS_POND
+          var db = DF.Data.DUCK_BREEDS[a.breed] || DF.Data.DUCK_BREEDS.pekin;
+          var dRole = a.role === "duckling" ? "Duckling" : "Duck";
+          els.inspectorTitle.textContent = a.name + " (" + dRole + ")";
+          els.inspectorSub.textContent = db.name + " · Age: " + a.ageDays + " days" + (a.sick ? " · Needs Care" : "");
+          var dExtra = a.role === "duckling"
+            ? " Growing (" + Math.min(100, Math.round(((a.growTimer || 0) / DF.Data.DUCK_CONFIG.ducklingGrowSeconds) * 100)) + "%)."
+            : (a.inWater ? " Swimming happily in the pond." : " Waddling along the shore.");
+          els.inspectorBody.textContent =
+            "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) + "%." + dExtra;
+        } else if (a.species === "sheep") {
+          // PHASE7B_SHEEP_GOATS
+          var sb = DF.Data.SHEEP_BREEDS[a.breed] || DF.Data.SHEEP_BREEDS.merino;
+          var sRole = a.role === "lamb" ? "Lamb" : "Sheep";
+          els.inspectorTitle.textContent = a.name + " (" + sRole + ")";
+          els.inspectorSub.textContent = sb.name + " · Age: " + a.ageDays + " days" + (a.sick ? " · Needs Care" : "");
+          var sExtra = a.role === "lamb"
+            ? " Growing (" + Math.min(100, Math.round(((a.growTimer || 0) / DF.Data.PEN_CONFIG.youngGrowSeconds) * 100)) + "%)."
+            : a.woolReady ? " Fleece is thick and ready to shear!" : " Wool regrowing.";
+          els.inspectorBody.textContent = "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) + "%." + sExtra;
+        } else if (a.species === "goat") {
+          var gb = DF.Data.GOAT_BREEDS[a.breed] || DF.Data.GOAT_BREEDS.alpine;
+          var gRole = a.role === "kid" ? "Kid" : "Dairy Goat";
+          els.inspectorTitle.textContent = a.name + " (" + gRole + ")";
+          els.inspectorSub.textContent = gb.name + " · Age: " + a.ageDays + " days" + (a.sick ? " · Needs Care" : "");
+          var gExtra = a.role === "kid"
+            ? " Growing (" + Math.min(100, Math.round(((a.growTimer || 0) / DF.Data.PEN_CONFIG.youngGrowSeconds) * 100)) + "%)."
+            : a.milkReady ? " Ready to milk for Goat Milk!" : " Grazing peacefully.";
+          els.inspectorBody.textContent = "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) + "%." + gExtra;
+        } else if (a.species === "horse") {
+          // PHASE7C_HORSE_RABBITS
+          els.inspectorTitle.textContent = a.name + " (Farm Horse)";
+          els.inspectorSub.textContent = "Chestnut · Trust: " + Math.round(a.trust || 70) + "%";
+          var stH = DF.State.get().stable;
+          var hNote = stH.riding ? " Currently mounted — tap anywhere to ride!" : stH.cartHitched ? " Hitched to the market cart." : " Resting in the paddock.";
+          els.inspectorBody.textContent = "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) + "%." + hNote;
+        } else if (a.species === "rabbit") {
+          var rb = DF.Data.RABBIT_BREEDS[a.breed] || DF.Data.RABBIT_BREEDS.dutch;
+          var rRole = a.role === "kit" ? "Baby Kit" : "Pet Rabbit";
+          els.inspectorTitle.textContent = a.name + " (" + rRole + ")";
+          els.inspectorSub.textContent = rb.name + " · Age: " + a.ageDays + " days";
+          var rNote = a.role === "kit" ? " Growing (" + Math.min(100, Math.round(((a.growTimer || 0) / DF.Data.RABBIT_CONFIG.kitGrowSeconds) * 100)) + "%)." : " Friendly and ready for village adoption.";
+          els.inspectorBody.textContent = "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) + "%." + rNote;
         } else {
           var b = DF.Data.HEN_BREEDS[a.breed] || DF.Data.HEN_BREEDS.rhode_island;
           // PHASE5_CHICKS_BREEDING
@@ -291,7 +384,7 @@
           DF.Animals.petAnimal(petTarget);
           DF.Audio.playClick(600);
           DF.UI.showInspector(DF.State.get().selection);
-          DF.UI.showToast(petTarget.species === "cow" ? petTarget.name + " moos contentedly! (+Mood)" : petTarget.name + " clucks happily! (+Mood)");
+          DF.UI.showToast(petTarget.species === "cow" ? petTarget.name + " moos contentedly! (+Mood)" : petTarget.species === "duck" ? petTarget.name + " quacks cheerfully! (+Mood)" : petTarget.name + " clucks happily! (+Mood)");
         }, false);
 
         var vetCost = DF.Data.POULTRY_CONFIG.vetTonicCost;
@@ -432,6 +525,679 @@
             DF.UI.showToast(res.reason);
           }
         }, DF.Economy.getMoney() < cowCfg.buyCowPrice);
+      }
+
+      // PHASE7A_DUCKS_POND
+      if (selection.type === "zone" && selection.id === "pond") {
+        var stP = DF.State.get();
+        var dCfg = DF.Data.DUCK_CONFIG;
+        if (!stP.pond.shelterBuilt) {
+          els.inspectorBody.textContent =
+            "Clear spring-fed pond. Build a cedar Duck Shelter (" + dCfg.shelterCost + " Coins) to welcome your first two ducks!";
+          addBtn("Build Duck Shelter (" + dCfg.shelterCost + "c)", "btn-gold", function () {
+            var res = DF.Animals.buildDuckShelter();
+            if (res.ok) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Built Duck Shelter! Puddles & Quackers splashed in!");
+            } else {
+              DF.UI.showToast(res.reason);
+            }
+          }, DF.Economy.getMoney() < dCfg.shelterCost);
+        } else {
+          var duckN = DF.Animals.getDuckCount();
+          var pEggs = stP.pond.eggs || 0;
+          els.inspectorBody.textContent =
+            "Feed: " + Math.round(stP.pond.feed) + "% · Ducks: " + duckN + "/" + dCfg.pondCapacity + " · Duck Eggs in nest: " + pEggs + ".";
+
+          addBtn("Collect Duck Eggs (" + pEggs + ")", "btn-gold", function () {
+            var got = DF.Animals.collectDuckEggs();
+            DF.Audio.playClick(620);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Collected " + got + " duck egg" + (got === 1 ? "" : "s") + "!");
+          }, pEggs === 0);
+
+          addBtn("Feed Ducks (1 bag)", "btn-primary", function () {
+            if (DF.Animals.feedDucks()) {
+              DF.Audio.playClick(500);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Tossed grain for the ducks!");
+            } else {
+              DF.UI.showToast("Out of poultry feed! Buy more at Village Market Road.");
+            }
+          }, stP.inventory.poultryFeed <= 0);
+
+          addBtn("Hatch Duckling", "", function () {
+            var res = DF.Animals.hatchDuckling();
+            if (res.ok) {
+              DF.Audio.playClick(590);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("A duckling named " + res.duck.name + " hatched!");
+            } else {
+              DF.UI.showToast(res.reason);
+            }
+          }, false);
+
+          addBtn("Buy Runner Duck (" + dCfg.buyDuckPrice + "c)", "", function () {
+            var res = DF.Animals.buyDuck("runner");
+            if (res.ok) {
+              DF.Audio.playClick(560);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Welcomed " + res.duck.name + " (Indian Runner)!");
+            } else {
+              DF.UI.showToast(res.reason);
+            }
+          }, DF.Economy.getMoney() < dCfg.buyDuckPrice);
+        }
+      } else if (selection.type === "animal" && selection.data.species === "duck") {
+        var duckTarget = selection.data;
+        var dSell = duckTarget.role === "duckling" ? DF.Data.DUCK_CONFIG.sellDucklingPrice : DF.Data.DUCK_CONFIG.sellDuckPrice;
+        addBtn("Sell (+" + dSell + "c)", "", function () {
+          var res = DF.Animals.sellDuck(duckTarget.id);
+          if (res.ok) {
+            DF.Audio.playClick(510);
+            DF.UI.refreshHUD();
+            DF.UI.hideInspector();
+            DF.UI.showToast("Sold " + res.name + " for " + res.price + " Coins.");
+          }
+        }, false);
+      } else if (selection.type === "zone" && selection.id === "market_gate") {
+        var dEggs = DF.Economy.getCarriedDuckEggs();
+        if (dEggs > 0) {
+          var dVal = dEggs * DF.Data.DUCK_CONFIG.duckEggPrice;
+          addBtn("Sell Duck Eggs (" + dEggs + " · +" + dVal + "c)", "btn-gold", function () {
+            var res = DF.Economy.sellAllDuckEggs();
+            if (res.count > 0) {
+              DF.Audio.playClick(660);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Sold " + res.count + " duck eggs for " + res.earned + " Coins!");
+            }
+          }, false);
+        }
+      }
+
+      // PHASE7B_SHEEP_GOATS
+      if (selection.type === "zone" && selection.id === "sheep_pen") {
+        var stS = DF.State.get();
+        var pCfg = DF.Data.PEN_CONFIG;
+        if (!stS.sheepPen.built) {
+          els.inspectorBody.textContent =
+            "Breezy clover paddock. Build the Sheep & Goat Pen (" + pCfg.buildCost + " Coins) to welcome Woolly the sheep and Nanny the goat!";
+          addBtn("Build Pen (" + pCfg.buildCost + "c)", "btn-gold", function () {
+            var res = DF.Animals.buildSheepPen();
+            if (res.ok) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Built Sheep & Goat Pen! Woolly & Nanny moved in!");
+            } else {
+              DF.UI.showToast(res.reason);
+            }
+          }, DF.Economy.getMoney() < pCfg.buildCost);
+        } else {
+          var rWool = DF.Animals.getReadyWoolCount();
+          var rGMilk = DF.Animals.getReadyGoatMilkCount();
+          els.inspectorBody.textContent =
+            "Hay: " + Math.round(stS.sheepPen.hay) + "% · Animals: " + DF.Animals.getSheepPenCount() + "/" + pCfg.capacity +
+            " · Ready Wool: " + rWool + " · Ready Goat Milk: " + rGMilk + ".";
+
+          addBtn("Shear All (" + rWool + ")", "btn-gold", function () {
+            var got = DF.Animals.shearAllReadySheep();
+            DF.Audio.playClick(620);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Sheared " + got + " fleece" + (got === 1 ? "" : "s") + "!");
+          }, rWool === 0);
+
+          addBtn("Milk Goats (" + rGMilk + ")", "btn-gold", function () {
+            var got = DF.Animals.milkAllReadyGoats();
+            DF.Audio.playClick(600);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Milked " + got + " goat" + (got === 1 ? "" : "s") + "!");
+          }, rGMilk === 0);
+
+          addBtn("Feed Pen (1 bale)", "btn-primary", function () {
+            if (DF.Animals.feedSheepPen()) {
+              DF.Audio.playClick(490);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Filled the sheep & goat hay rack!");
+            } else {
+              DF.UI.showToast("Out of cattle feed! Buy bales at Village Market Road.");
+            }
+          }, stS.inventory.cattleFeed <= 0);
+
+          addBtn("Breed Lamb", "", function () {
+            var res = DF.Animals.breedPenYoung("sheep");
+            if (res.ok) {
+              DF.Audio.playClick(580);
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("A lamb named " + res.animal.name + " was born!");
+            } else { DF.UI.showToast(res.reason); }
+          }, false);
+
+          addBtn("Breed Kid", "", function () {
+            var res = DF.Animals.breedPenYoung("goat");
+            if (res.ok) {
+              DF.Audio.playClick(580);
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("A goat kid named " + res.animal.name + " was born!");
+            } else { DF.UI.showToast(res.reason); }
+          }, false);
+
+          addBtn("Buy Sheep (" + pCfg.buySheepPrice + "c)", "", function () {
+            var res = DF.Animals.buyPenAnimal("sheep");
+            if (res.ok) {
+              DF.Audio.playClick(560);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Welcomed " + res.animal.name + " (Suffolk Sheep)!");
+            } else { DF.UI.showToast(res.reason); }
+          }, DF.Economy.getMoney() < pCfg.buySheepPrice);
+
+          addBtn("Buy Goat (" + pCfg.buyGoatPrice + "c)", "", function () {
+            var res = DF.Animals.buyPenAnimal("goat");
+            if (res.ok) {
+              DF.Audio.playClick(560);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Welcomed " + res.animal.name + " (Saanen Goat)!");
+            } else { DF.UI.showToast(res.reason); }
+          }, DF.Economy.getMoney() < pCfg.buyGoatPrice);
+        }
+      } else if (selection.type === "animal" && (selection.data.species === "sheep" || selection.data.species === "goat")) {
+        var paTarget = selection.data;
+        if (paTarget.species === "sheep" && paTarget.role === "sheep") {
+          addBtn(paTarget.woolReady ? "Shear Wool" : "Sheared", "btn-gold", function () {
+            if (DF.Animals.shearSheep(paTarget)) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Sheared soft wool from " + paTarget.name + "!");
+            }
+          }, !paTarget.woolReady || paTarget.sick);
+        } else if (paTarget.species === "goat" && paTarget.role === "goat") {
+          addBtn(paTarget.milkReady ? "Milk Goat" : "Milked", "btn-gold", function () {
+            if (DF.Animals.milkGoat(paTarget)) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Collected fresh Goat Milk from " + paTarget.name + "!");
+            }
+          }, !paTarget.milkReady || paTarget.sick);
+        }
+        var pSell = (paTarget.role === "lamb" || paTarget.role === "kid") ? DF.Data.PEN_CONFIG.sellYoungPrice : paTarget.species === "sheep" ? DF.Data.PEN_CONFIG.sellSheepPrice : DF.Data.PEN_CONFIG.sellGoatPrice;
+        addBtn("Sell (+" + pSell + "c)", "", function () {
+          var res = DF.Animals.sellPenAnimal(paTarget.id);
+          if (res.ok) {
+            DF.Audio.playClick(510);
+            DF.UI.refreshHUD();
+            DF.UI.hideInspector();
+            DF.UI.showToast("Sold " + res.name + " for " + res.price + " Coins.");
+          }
+        }, false);
+      } else if (selection.type === "zone" && selection.id === "market_gate") {
+        var wN = DF.Economy.getCarriedWool();
+        if (wN > 0) {
+          addBtn("Sell Wool (" + wN + " · +" + (wN * DF.Data.PEN_CONFIG.woolPrice) + "c)", "btn-gold", function () {
+            var res = DF.Economy.sellAllWool();
+            if (res.count > 0) {
+              DF.Audio.playClick(660);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Sold " + res.count + " wool for " + res.earned + " Coins!");
+            }
+          }, false);
+        }
+        var gmN = DF.Economy.getCarriedGoatMilk();
+        if (gmN > 0) {
+          addBtn("Sell Goat Milk (" + gmN + " · +" + (gmN * DF.Data.PEN_CONFIG.goatMilkPrice) + "c)", "btn-gold", function () {
+            var res = DF.Economy.sellAllGoatMilk();
+            if (res.count > 0) {
+              DF.Audio.playClick(660);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Sold " + res.count + " goat milk for " + res.earned + " Coins!");
+            }
+          }, false);
+        }
+      }
+
+      // PHASE7C_HORSE_RABBITS
+      if (selection.type === "zone" && selection.id === "horse_stable") {
+        var stSt = DF.State.get();
+        var hCost = DF.Data.HORSE_CONFIG.buildCost;
+        if (!stSt.stable.built) {
+          els.inspectorBody.textContent = "Build the Horse Stable (" + hCost + " Coins) to welcome Chestnut and your wooden market cart.";
+          addBtn("Build Stable (" + hCost + "c)", "btn-gold", function () {
+            var res = DF.Animals.buildHorseStable();
+            if (res.ok) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Built Horse Stable! Welcome Chestnut!");
+            } else { DF.UI.showToast(res.reason); }
+          }, DF.Economy.getMoney() < hCost);
+        } else {
+          els.inspectorBody.textContent = "Hay: " + Math.round(stSt.stable.hay) + "% · Cart: " + (stSt.stable.cartHitched ? "Hitched & Ready" : "Parked") + ".";
+          addBtn(stSt.stable.riding ? "Dismount Horse" : "Ride Chestnut", "btn-gold", function () {
+            var riding = DF.Animals.toggleRideHorse();
+            DF.Audio.playClick(560);
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast(riding ? "Mounted Chestnut! Tap anywhere on the farm to ride." : "Dismounted Chestnut.");
+          }, false);
+          addBtn(stSt.stable.cartHitched ? "Unhitch Cart" : "Hitch Market Cart", "btn-primary", function () {
+            var hitched = DF.Animals.toggleHitchCart();
+            DF.Audio.playClick(500);
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast(hitched ? "Cart hitched and ready for market runs!" : "Cart parked by the stable.");
+          }, false);
+          addBtn("Feed Horse (1 bale)", "", function () {
+            if (DF.Animals.feedHorse()) {
+              DF.Audio.playClick(490);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Filled Chestnut's hay rack!");
+            } else { DF.UI.showToast("Out of cattle feed!"); }
+          }, stSt.inventory.cattleFeed <= 0);
+        }
+      } else if (selection.type === "animal" && selection.data.species === "horse") {
+        var hTarget = selection.data;
+        var isR = DF.State.get().stable.riding;
+        addBtn(isR ? "Dismount" : "Ride", "btn-gold", function () {
+          var riding = DF.Animals.toggleRideHorse();
+          DF.Audio.playClick(560);
+          DF.UI.showInspector(DF.State.get().selection);
+          DF.UI.showToast(riding ? "Mounted Chestnut! Tap anywhere on the farm to ride." : "Dismounted Chestnut.");
+        }, false);
+        addBtn("Brush (+Trust)", "btn-primary", function () {
+          DF.Animals.brushHorse(hTarget);
+          DF.Audio.playClick(540);
+          DF.UI.showInspector(DF.State.get().selection);
+          DF.UI.showToast("Brushed Chestnut's coat! (+Trust & Mood)");
+        }, false);
+      } else if (selection.type === "zone" && selection.id === "rabbit_hutch") {
+        var stR = DF.State.get();
+        var rCfg = DF.Data.RABBIT_CONFIG;
+        if (!stR.hutch.built) {
+          els.inspectorBody.textContent = "Build the Rabbit Hutch (" + rCfg.buildCost + " Coins) to raise pet rabbits for village families.";
+          addBtn("Build Hutch (" + rCfg.buildCost + "c)", "btn-gold", function () {
+            var res = DF.Animals.buildRabbitHutch();
+            if (res.ok) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Built Rabbit Hutch! Clover & Mochi hopped in!");
+            } else { DF.UI.showToast(res.reason); }
+          }, DF.Economy.getMoney() < rCfg.buildCost);
+        } else {
+          els.inspectorBody.textContent = "Feed: " + Math.round(stR.hutch.feed) + "% · Clean: " + Math.round(stR.hutch.clean) + "% · Rabbits: " + DF.Animals.getRabbitCount() + "/" + rCfg.capacity + ".";
+          addBtn("Feed Rabbits (1 bag)", "btn-primary", function () {
+            if (DF.Animals.feedRabbits()) {
+              DF.Audio.playClick(490);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Fed the rabbits fresh greens & grain!");
+            } else { DF.UI.showToast("Out of poultry feed!"); }
+          }, stR.inventory.poultryFeed <= 0);
+          addBtn("Clean Hutch", "", function () {
+            DF.Animals.cleanHutch();
+            DF.Audio.playClick(430);
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Refreshed the rabbit hutch bedding.");
+          }, false);
+          addBtn("Breed Baby Kit", "btn-gold", function () {
+            var res = DF.Animals.breedRabbitKit();
+            if (res.ok) {
+              DF.Audio.playClick(600);
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("A baby kit named " + res.rabbit.name + " was born!");
+            } else { DF.UI.showToast(res.reason); }
+          }, false);
+        }
+      } else if (selection.type === "animal" && selection.data.species === "rabbit") {
+        var rTarget = selection.data;
+        var adoptVal = rTarget.role === "kit" ? DF.Data.RABBIT_CONFIG.adoptKitPrice : DF.Data.RABBIT_CONFIG.adoptAdultPrice;
+        addBtn("Adopt Out as Pet (+" + adoptVal + "c)", "btn-gold", function () {
+          var res = DF.Animals.adoptOutRabbit(rTarget.id);
+          if (res.ok) {
+            DF.Audio.playClick(640);
+            DF.UI.refreshHUD();
+            DF.UI.hideInspector();
+            DF.UI.showToast(res.name + " was adopted by a village family! (+" + res.price + "c)");
+          }
+        }, false);
+      }
+
+      // PHASE7D_BEES_HIVES
+      if (selection.type === "zone" && selection.id === "apiary") {
+        var stA = DF.State.get();
+        var bCfg = DF.Data.BEE_CONFIG;
+        if (!stA.apiary.built) {
+          els.inspectorBody.textContent = "Build the Apiary (" + bCfg.buildCost + " Coins) to place your first beehive. Bees make golden honey and boost nearby crop & orchard yields by +25%!";
+          addBtn("Build Apiary (" + bCfg.buildCost + "c)", "btn-gold", function () {
+            var res = DF.Animals.buildApiary();
+            if (res.ok) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Built Apiary! Honeybees are buzzing!");
+            } else { DF.UI.showToast(res.reason); }
+          }, DF.Economy.getMoney() < bCfg.buildCost);
+        } else {
+          var bonusPct = Math.round((bCfg.basePollinationBonus + (stA.apiary.hives - 1) * bCfg.perExtraHiveBonus) * 100);
+          els.inspectorBody.textContent =
+            "Hives: " + stA.apiary.hives + "/" + bCfg.maxHives + " · Care: " + Math.round(stA.apiary.care) +
+            "% · Ready Honey: " + stA.apiary.honey + " · Pollination Bonus: +" + bonusPct + "%.";
+
+          addBtn("Harvest Honey (" + stA.apiary.honey + ")", "btn-gold", function () {
+            var got = DF.Animals.harvestHoney();
+            DF.Audio.playClick(640);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Harvested " + got + " jar" + (got === 1 ? "" : "s") + " of golden honey!");
+          }, stA.apiary.honey === 0);
+
+          addBtn("Tend Hives", "btn-primary", function () {
+            DF.Animals.tendApiary();
+            DF.Audio.playClick(490);
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Checked frames and tended the hives.");
+          }, false);
+
+          if (stA.apiary.hives < bCfg.maxHives) {
+            addBtn("Add Beehive (" + bCfg.extraHiveCost + "c)", "", function () {
+              var res = DF.Animals.addBeehive();
+              if (res.ok) {
+                DF.Audio.playClick(580);
+                DF.UI.refreshHUD();
+                DF.UI.showInspector(DF.State.get().selection);
+                DF.UI.showToast("Added Beehive #" + res.hives + "! (+5% Pollination)");
+              } else { DF.UI.showToast(res.reason); }
+            }, DF.Economy.getMoney() < bCfg.extraHiveCost);
+          }
+        }
+      } else if (selection.type === "zone" && selection.id === "market_gate") {
+        var hN = DF.Economy.getCarriedHoney();
+        if (hN > 0) {
+          addBtn("Sell Honey (" + hN + " · +" + (hN * DF.Data.BEE_CONFIG.honeyPrice) + "c)", "btn-gold", function () {
+            var res = DF.Economy.sellAllHoney();
+            if (res.count > 0) {
+              DF.Audio.playClick(660);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Sold " + res.count + " jars of honey for " + res.earned + " Coins!");
+            }
+          }, false);
+        }
+      }
+
+      // PHASE8_HAY_CYCLE
+      if (selection.type === "zone" && selection.id === "meadow") {
+        var stM = DF.State.get();
+        var m = stM.meadow;
+        var hayStk = stM.inventory.hayBales || 0;
+        var stageDesc = m.stage === "ready" ? "Lush grass ready to mow."
+          : m.stage === "mowed" ? "Freshly mowed — turn it so it dries faster (" + Math.round(m.progress) + "%)."
+          : m.stage === "turned" ? "Turned and drying in the sun (" + Math.round(m.progress) + "%)."
+          : m.stage === "dry" ? "Golden and dry — ready to bale!"
+          : m.stage === "baled" ? m.balesOnField + " hay bales ready to stack into the barn."
+          : m.stage === "spoiled" ? "Rain spoiled the cut hay — clear it to regrow."
+          : "Regrowing meadow grass (" + Math.round(m.progress) + "%).";
+        els.inspectorBody.textContent = stageDesc + " Stacked Winter Hay: " + hayStk + "/" + DF.Data.HAY_CONFIG.maxHayStack + ".";
+
+        if (m.stage === "ready") {
+          addBtn("Mow Meadow", "btn-primary", function () {
+            if (DF.Crops.mowMeadow()) {
+              DF.Audio.playClick(460);
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Mowed the meadow into fresh windrows!");
+            }
+          }, false);
+        } else if (m.stage === "mowed") {
+          addBtn("Turn Hay (Dry Faster)", "btn-primary", function () {
+            if (DF.Crops.turnHay()) {
+              DF.Audio.playClick(500);
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Turned the hay — drying rapidly!");
+            }
+          }, false);
+        } else if (m.stage === "dry") {
+          addBtn("Bale Dry Hay", "btn-gold", function () {
+            if (DF.Crops.baleHay()) {
+              DF.Audio.playClick(560);
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Rolled 4 golden hay bales!");
+            }
+          }, false);
+        } else if (m.stage === "baled") {
+          addBtn("Stack Bales to Barn (+" + m.balesOnField + ")", "btn-gold", function () {
+            var got = DF.Crops.stackHay();
+            if (got > 0) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Stacked " + got + " hay bales by the barn!");
+            } else {
+              DF.UI.showToast("Barn haystack is full! Sell surplus hay at the market.");
+            }
+          }, false);
+        } else if (m.stage === "spoiled") {
+          addBtn("Clear Spoiled Hay", "", function () {
+            DF.Crops.clearSpoiledHay();
+            DF.Audio.playClick(420);
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Cleared spoiled hay — meadow is regrowing.");
+          }, false);
+        }
+
+        if (hayStk > 0) {
+          addBtn("Use 1 Hay → Cattle Feed", "", function () {
+            if (DF.Crops.useHayAsFeed()) {
+              DF.Audio.playClick(520);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Moved 1 hay bale to Cattle Feed!");
+            }
+          }, false);
+        }
+      } else if (selection.type === "zone" && selection.id === "market_gate") {
+        var hb = DF.Economy.getCarriedHayBales();
+        if (hb > 0) {
+          addBtn("Sell Surplus Hay (" + hb + " · +" + (hb * DF.Data.HAY_CONFIG.hayBalePrice) + "c)", "btn-gold", function () {
+            var res = DF.Economy.sellAllHayBales();
+            if (res.count > 0) {
+              DF.Audio.playClick(660);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Sold " + res.count + " hay bales for " + res.earned + " Coins!");
+            }
+          }, false);
+        }
+      }
+
+      // PHASE9A_FIELD_CROPS
+      if (selection.type === "plot") {
+        var pl = selection.data;
+        var pSpec = pl.cropId ? DF.Data.CROPS[pl.cropId] : null;
+        els.inspectorSub.textContent = "Soil · " + (pSpec ? pSpec.name + " (Stage " + (pl.stage + 1) + "/4)" : pl.state.toUpperCase());
+        els.inspectorBody.textContent =
+          "Moisture: " + Math.round(pl.moisture) + "% · Fertility: " + Math.round(pl.fertility) + "%" +
+          (pl.weeds ? " · Weedy!" : "") + (pl.lastFamily ? " · Last family: " + pl.lastFamily : "") + ".";
+      } else if (selection.type === "zone" && selection.id === "silo") {
+        var hSum = DF.Economy.getHarvestSummary();
+        els.inspectorBody.textContent = "Stored Harvest: " + hSum.count + " crops · Compost: " + (DF.State.get().inventory.compost || 0) + ". Mill grain into poultry feed or alfalfa into cattle feed.";
+        addBtn("Mill Grain → +2 Poultry Feed", "btn-primary", function () {
+          if (DF.Crops.convertGrainToPoultryFeed()) {
+            DF.Audio.playClick(540);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Milled 1 grain into 2 bags of Poultry Feed!");
+          } else { DF.UI.showToast("Harvest wheat, corn, oats, or barley first!"); }
+        }, false);
+        addBtn("Pack Alfalfa → +2 Cattle Feed", "btn-primary", function () {
+          if (DF.Crops.convertAlfalfaToCattleFeed()) {
+            DF.Audio.playClick(540);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Packed 1 alfalfa into 2 bales of Cattle Feed!");
+          } else { DF.UI.showToast("Harvest alfalfa first!"); }
+        }, false);
+        addBtn("Collect Farm Compost (+3)", "", function () {
+          DF.Crops.collectFarmCompost();
+          DF.Audio.playClick(480);
+          DF.UI.showInspector(DF.State.get().selection);
+          DF.UI.showToast("Collected 3 bags of rich farm compost!");
+        }, false);
+      } else if (selection.type === "zone" && selection.id === "market_gate") {
+        var mSum = DF.Economy.getHarvestSummary();
+        if (mSum.count > 0) {
+          addBtn("Sell All Crops (" + mSum.count + " · +" + mSum.value + "c)", "btn-gold", function () {
+            var res = DF.Economy.sellAllHarvest();
+            if (res.count > 0) {
+              DF.Audio.playClick(660);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Sold " + res.count + " crops for " + res.earned + " Coins!");
+            }
+          }, false);
+        }
+        var selS = DF.State.get().selectedSeed || "wheat";
+        var sSpec = DF.Data.CROPS[selS];
+        if (sSpec && !sSpec.isOrchard) {
+          var packCost = sSpec.seedCost * 5;
+          addBtn("Buy 5 " + sSpec.name + " Seeds (" + packCost + "c)", "btn-primary", function () {
+            if (DF.Crops.buySeedPack(selS, 5)) {
+              DF.Audio.playClick(540);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Bought 5 " + sSpec.name + " seeds!");
+            } else { DF.UI.showToast("Need " + packCost + " Coins."); }
+          }, DF.Economy.getMoney() < packCost);
+        }
+      }
+
+      // PHASE9B_ORCHARDS_THREATS
+      if (selection.type === "plot" && selection.data.threat) {
+        els.inspectorBody.textContent += " Active threat: " + selection.data.threat.toUpperCase() + " — use the Protect tool to clear!";
+      } else if (selection.type === "zone" && selection.id === "orchard") {
+        var trees = DF.State.get().orchard.trees;
+        var plantedN = 0;
+        for (var ot = 0; ot < trees.length; ot++) if (trees[ot].cropId) plantedN++;
+        var ripeN = DF.Crops.getRipeOrchardCount();
+        els.inspectorBody.textContent = "Trees planted: " + plantedN + "/12 · Ripe fruiting trees: " + ripeN + ". Bees from the Apiary boost orchard yields!";
+        addBtn("Harvest Ripe Fruit (" + ripeN + ")", "btn-gold", function () {
+          var got = DF.Crops.harvestAllOrchard();
+          if (got > 0) {
+            DF.Audio.playClick(640);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Harvested " + got + " baskets of orchard fruit!");
+          }
+        }, ripeN === 0);
+        addBtn("Plant Apple Sapling (28c)", "btn-primary", function () {
+          var res = DF.Crops.plantOrchardTree("apple");
+          if (res.ok) {
+            DF.Audio.playClick(540);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Planted an Apple sapling!");
+          } else { DF.UI.showToast(res.reason); }
+        }, DF.Economy.getMoney() < 28);
+        addBtn("Plant Pear Sapling (30c)", "btn-primary", function () {
+          var res = DF.Crops.plantOrchardTree("pear");
+          if (res.ok) {
+            DF.Audio.playClick(540);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Planted a Pear sapling!");
+          } else { DF.UI.showToast(res.reason); }
+        }, DF.Economy.getMoney() < 30);
+      } else if (selection.type === "zone" && selection.id === "cellar") {
+        var cLvl = DF.State.get().storage.cellarLevel;
+        var cCap = DF.Crops.getStorageCapacity("cellar");
+        var uCfg = DF.Data.STORAGE_UPGRADES;
+        els.inspectorBody.textContent = "Root Cellar Level " + cLvl + "/" + uCfg.maxLevel + " (Capacity: " + cCap + "). Save seeds from your best harvests or expand cool storage.";
+        addBtn("Save 3 Seeds from 1 Crop", "btn-primary", function () {
+          var res = DF.Crops.saveSeedsFromHarvest();
+          if (res.ok) {
+            DF.Audio.playClick(580);
+            DF.UI.refreshHUD();
+            DF.UI.showToast("Saved 3 " + res.name + " seeds!");
+          } else { DF.UI.showToast(res.reason); }
+        }, false);
+        if (cLvl < uCfg.maxLevel) {
+          var cCost = uCfg.levelCosts[cLvl];
+          addBtn("Upgrade Cellar (" + cCost + "c)", "btn-gold", function () {
+            var res = DF.Crops.upgradeStorage("cellar");
+            if (res.ok) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Root Cellar upgraded to Level " + res.level + "!");
+            } else { DF.UI.showToast(res.reason); }
+          }, DF.Economy.getMoney() < cCost);
+        }
+      } else if (selection.type === "zone" && selection.id === "silo") {
+        var sLvl = DF.State.get().storage.siloLevel;
+        var sCfg = DF.Data.STORAGE_UPGRADES;
+        if (sLvl < sCfg.maxLevel) {
+          var sCost = sCfg.levelCosts[sLvl];
+          addBtn("Upgrade Silo Lv." + (sLvl + 1) + " (" + sCost + "c)", "btn-gold", function () {
+            var res = DF.Crops.upgradeStorage("silo");
+            if (res.ok) {
+              DF.Audio.playClick(620);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Grain Silo upgraded to Level " + res.level + "!");
+            } else { DF.UI.showToast(res.reason); }
+          }, DF.Economy.getMoney() < sCost);
+        }
+      } else if (selection.type === "zone" && selection.id === "crops") {
+        var fp = DF.State.get().fieldProtections;
+        var fCfg = DF.Data.FIELD_PROTECTIONS;
+        if (!fp.scarecrow) {
+          addBtn("Build Scarecrow (" + fCfg.scarecrowCost + "c)", "btn-gold", function () {
+            var res = DF.Crops.buildScarecrow();
+            if (res.ok) {
+              DF.Audio.playClick(600);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Built Scarecrow! Birds will stay away from crops.");
+            } else { DF.UI.showToast(res.reason); }
+          }, DF.Economy.getMoney() < fCfg.scarecrowCost);
+        }
+        if (!fp.frostCloth) {
+          addBtn("Buy Frost Cloths (" + fCfg.frostClothCost + "c)", "btn-primary", function () {
+            var res = DF.Crops.buyFrostCloth();
+            if (res.ok) {
+              DF.Audio.playClick(560);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Frost Cloths ready to protect crops from cold snaps!");
+            } else { DF.UI.showToast(res.reason); }
+          }, DF.Economy.getMoney() < fCfg.frostClothCost);
+        }
+      } else if (selection.type === "zone" && selection.id === "market_gate") {
+        var rSeeds = DF.State.get().rareSeeds || 0;
+        if (rSeeds > 0) {
+          var rVal = rSeeds * DF.Data.FIELD_PROTECTIONS.rareSeedSellPrice;
+          addBtn("Sell Rare Seeds (" + rSeeds + " · +" + rVal + "c)", "btn-gold", function () {
+            DF.State.get().rareSeeds = 0;
+            DF.Economy.addMoney(rVal);
+            DF.Audio.playClick(680);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Sold " + rSeeds + " Rare Heirloom Seeds for " + rVal + " Coins!");
+          }, false);
+        }
       }
 
       // ANCHOR: ui_inspector_render

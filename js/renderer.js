@@ -330,6 +330,32 @@
         gctx.beginPath(); gctx.arc(pcx - 58, pcy - 22, 11, 0.3, Math.PI * 2); gctx.fill();
         gctx.beginPath(); gctx.arc(pcx - 40, pcy - 34, 8, 0.5, Math.PI * 2); gctx.fill();
         gctx.beginPath(); gctx.arc(pcx + 56, pcy + 28, 10, 0.2, Math.PI * 2); gctx.fill();
+      } else if (z.id === "sheep_pen") {
+        // PHASE7B_SHEEP_GOATS: Clover paddock
+        gctx.fillStyle = "#6c8c46";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        drawPostFence(gctx, z.x + 3, z.y + 3, z.w - 6, z.h - 6, 44);
+      } else if (z.id === "horse_stable") {
+        // PHASE7C_HORSE_RABBITS
+        gctx.fillStyle = "#7a8c4a";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        drawPostFence(gctx, z.x + 3, z.y + 3, z.w - 6, z.h - 6, 44);
+      } else if (z.id === "rabbit_hutch") {
+        gctx.fillStyle = "#678742";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        drawPostFence(gctx, z.x + 3, z.y + 3, z.w - 6, z.h - 6, 32);
+      } else if (z.id === "apiary") {
+        // PHASE7D_BEES_HIVES: Wildflower meadow
+        gctx.fillStyle = "#739142";
+        gctx.fillRect(z.x, z.y, z.w, z.h);
+        var fCols = ["#f2d16b", "#e8849a", "#f5f1e6", "#a892e0"];
+        for (var fl = 0; fl < 32; fl++) {
+          gctx.fillStyle = fCols[fl % fCols.length];
+          gctx.beginPath();
+          gctx.arc(z.x + 14 + rand() * (z.w - 28), z.y + 14 + rand() * (z.h - 46), 3, 0, Math.PI * 2);
+          gctx.fill();
+        }
+        drawPostFence(gctx, z.x + 3, z.y + 3, z.w - 6, z.h - 6, 36);
       } else {
         // Market gate & stone posts
         gctx.fillStyle = "#a8916b";
@@ -358,20 +384,101 @@
     groundCacheMode = gfx.id;
   }
 
+  // PHASE9A_FIELD_CROPS
   function drawPlots(st, gfx) {
     var plots = st.plots;
+    var swayT = gfx.ambientMotion ? performance.now() * 0.0028 : 0;
     for (var i = 0; i < plots.length; i++) {
       var p = plots[i];
-      ctx.fillStyle = "#69482c";
+      var wet = p.moisture > 55;
+      if (p.state === "fallow") {
+        ctx.fillStyle = wet ? "#63462c" : "#785738";
+      } else {
+        ctx.fillStyle = wet ? "#4a301b" : "#5e3e24";
+      }
       ctx.fillRect(p.x, p.y, p.size, p.size);
 
-      // Furrow lines
-      ctx.strokeStyle = "#563922";
-      ctx.lineWidth = 2;
-      for (var fy = p.y + 14; fy < p.y + p.size - 8; fy += 16) {
+      // Ploughed furrow lines
+      if (p.state !== "fallow") {
+        ctx.strokeStyle = wet ? "#382212" : "#4a301c";
+        ctx.lineWidth = 2;
+        for (var fy = p.y + 12; fy < p.y + p.size - 6; fy += 14) {
+          ctx.beginPath();
+          ctx.moveTo(p.x + 5, fy);
+          ctx.lineTo(p.x + p.size - 5, fy);
+          ctx.stroke();
+        }
+      }
+
+      // Compost speckles
+      if (p.fertilised) {
+        ctx.fillStyle = "rgba(38, 26, 14, 0.55)";
+        ctx.fillRect(p.x + 12, p.y + 10, 4, 3);
+        ctx.fillRect(p.x + 54, p.y + 24, 4, 3);
+        ctx.fillRect(p.x + 28, p.y + 56, 4, 3);
+      }
+
+      // 4 visible crop growth stages
+      if (p.state === "planted" && p.cropId) {
+        var spec = DF.Data.CROPS[p.cropId];
+        if (spec) {
+          var sway = gfx.ambientMotion ? Math.sin(swayT + p.col * 0.7 + p.row * 0.5) * (1.2 + p.stage * 0.7) : 0;
+          for (var gy = 0; gy < 3; gy++) {
+            for (var gx = 0; gx < 3; gx++) {
+              var cx = p.x + 16 + gx * 22;
+              var cy = p.y + 18 + gy * 22;
+              if (p.stage === 0) {
+                // Stage 0: tiny green sprout
+                ctx.fillStyle = "#8bc45a";
+                ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
+              } else if (p.stage === 1) {
+                // Stage 1: leafy shoot
+                ctx.fillStyle = spec.color;
+                ctx.beginPath(); ctx.ellipse(cx + sway * 0.4, cy - 2, 5.5, 4, 0, 0, Math.PI * 2); ctx.fill();
+              } else if (p.stage === 2) {
+                // Stage 2: tall growing foliage
+                ctx.fillStyle = spec.color;
+                ctx.beginPath(); ctx.ellipse(cx + sway * 0.7, cy - 4, 7.5, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+              } else {
+                // Stage 3: ripe & ready to harvest
+                ctx.fillStyle = spec.color;
+                ctx.beginPath(); ctx.ellipse(cx + sway, cy - 3, 8, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = spec.ripeColor;
+                ctx.beginPath(); ctx.arc(cx + sway, cy - 6, 4.2, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          }
+          // Ripe harvest indicator dot
+          if (p.stage === 3) {
+            ctx.fillStyle = "#f2d16b";
+            ctx.beginPath(); ctx.arc(p.x + p.size - 9, p.y + 9, 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      // PHASE9B_ORCHARDS_THREATS: Pest & Bird threat indicators
+      if (p.threat === "pests") {
+        ctx.fillStyle = "#5c2618";
+        ctx.beginPath(); ctx.arc(p.x + 22, p.y + 24, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x + 48, p.y + 42, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#d94a38";
+        ctx.beginPath(); ctx.arc(p.x + 12, p.y + 12, 5, 0, Math.PI * 2); ctx.fill();
+      } else if (p.threat === "birds") {
+        ctx.strokeStyle = "#2b2826";
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(p.x + 6, fy);
-        ctx.lineTo(p.x + p.size - 6, fy);
+        ctx.moveTo(p.x + 26, p.y + 24); ctx.quadraticCurveTo(p.x + 34, p.y + 16, p.x + 40, p.y + 24);
+        ctx.quadraticCurveTo(p.x + 46, p.y + 16, p.x + 54, p.y + 24);
+        ctx.stroke();
+      }
+
+      // Weeds overlay
+      if (p.weeds) {
+        ctx.strokeStyle = "#3a6e28";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(p.x + 10, p.y + p.size - 8); ctx.lineTo(p.x + 14, p.y + p.size - 18);
+        ctx.moveTo(p.x + 14, p.y + p.size - 8); ctx.lineTo(p.x + 19, p.y + p.size - 16);
         ctx.stroke();
       }
 
@@ -381,7 +488,6 @@
         ctx.strokeRect(p.x - 1, p.y - 1, p.size + 2, p.size + 2);
       }
     }
-    void gfx;
   }
 
   function drawAmbientHigh(now) {
@@ -723,6 +829,324 @@
     return c;
   }
 
+  // PHASE7A_DUCKS_POND
+  var duckSpriteCache = {};
+
+  function getDuckSprite(breedId, role, pose) {
+    var key = breedId + "_" + role + "_" + pose;
+    if (duckSpriteCache[key]) {
+      return duckSpriteCache[key];
+    }
+    var b = DF.Data.DUCK_BREEDS[breedId] || DF.Data.DUCK_BREEDS.pekin;
+    var isDuckling = role === "duckling";
+    var isSwim = pose === "swim";
+    var isDabble = pose === "dabble";
+    var c = document.createElement("canvas");
+    c.width = 56;
+    c.height = 56;
+    var sctx = c.getContext("2d");
+    sctx.translate(28, 34);
+    if (isDuckling) {
+      sctx.scale(0.65, 0.65);
+    }
+
+    // Dabbling pose: tail tipped up in water
+    if (isDabble) {
+      sctx.fillStyle = b.body;
+      sctx.beginPath();
+      sctx.ellipse(-2, -3, 9, 11, -0.45, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.fillStyle = b.wing;
+      sctx.beginPath();
+      sctx.moveTo(-8, -11); sctx.lineTo(-14, -18); sctx.lineTo(-3, -13);
+      sctx.closePath(); sctx.fill();
+      duckSpriteCache[key] = c;
+      return c;
+    }
+
+    // Webbed orange feet (only visible on land)
+    if (!isSwim) {
+      var legA = pose === "walk1" ? -3.5 : pose === "walk2" ? 3.5 : -1.5;
+      var legB = pose === "walk1" ? 3.5 : pose === "walk2" ? -3.5 : 2.5;
+      sctx.strokeStyle = "#de7e26";
+      sctx.lineWidth = 2;
+      sctx.beginPath();
+      sctx.moveTo(-2, 4); sctx.lineTo(legA, 12); sctx.lineTo(legA + 4, 12.5);
+      sctx.moveTo(2, 4); sctx.lineTo(legB, 12); sctx.lineTo(legB + 4, 12.5);
+      sctx.stroke();
+    }
+
+    // Boat-shaped body
+    sctx.fillStyle = isDuckling ? "#f2d66b" : b.body;
+    sctx.beginPath();
+    sctx.ellipse(-1, isSwim ? 1 : 0, 12.5, 7.2, -0.08, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Upturned tail tip
+    sctx.beginPath();
+    sctx.moveTo(-10, -2); sctx.lineTo(-16, -6); sctx.lineTo(-11, 3); sctx.closePath();
+    sctx.fill();
+
+    // Wing
+    sctx.fillStyle = isDuckling ? "#dec054" : b.wing;
+    sctx.beginPath();
+    sctx.ellipse(-2, isSwim ? 1.5 : 0.5, 8.2, 4.2, 0.1, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Neck & head
+    var hx = 10;
+    var hy = isSwim ? -7.5 : -8.5;
+    sctx.fillStyle = isDuckling ? "#f5dc78" : b.head;
+    sctx.beginPath();
+    sctx.moveTo(5, -2); sctx.lineTo(hx - 1, hy); sctx.lineTo(hx - 4, hy + 5); sctx.lineTo(5, 3);
+    sctx.closePath();
+    sctx.fill();
+    sctx.beginPath();
+    sctx.arc(hx, hy, 4.6, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Broad duck bill
+    sctx.fillStyle = b.bill;
+    sctx.beginPath();
+    sctx.ellipse(hx + 6, hy + 0.8, 4.2, 2.0, 0.08, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Eye
+    sctx.fillStyle = "#181512";
+    sctx.beginPath();
+    sctx.arc(hx + 1.6, hy - 1.0, 1.1, 0, Math.PI * 2);
+    sctx.fill();
+
+    duckSpriteCache[key] = c;
+    return c;
+  }
+
+  // PHASE7B_SHEEP_GOATS
+  var sheepSpriteCache = {};
+  var goatSpriteCache = {};
+
+  function getSheepSprite(breedId, role, pose, woolly) {
+    var key = breedId + "_" + role + "_" + pose + "_" + (woolly ? "w" : "s");
+    if (sheepSpriteCache[key]) return sheepSpriteCache[key];
+    var b = DF.Data.SHEEP_BREEDS[breedId] || DF.Data.SHEEP_BREEDS.merino;
+    var isLamb = role === "lamb";
+    var isGraze = pose === "graze";
+    var c = document.createElement("canvas");
+    c.width = 76; c.height = 64;
+    var sctx = c.getContext("2d");
+    sctx.translate(38, 40);
+    if (isLamb) sctx.scale(0.68, 0.68);
+
+    var stepA = pose === "walk1" ? -3 : pose === "walk2" ? 3 : 0;
+    sctx.strokeStyle = b.face;
+    sctx.lineWidth = 3.4;
+    sctx.lineCap = "round";
+    sctx.beginPath();
+    sctx.moveTo(-10, 4); sctx.lineTo(-10 - stepA, 15);
+    sctx.moveTo(9, 4); sctx.lineTo(9 + stepA, 15);
+    sctx.moveTo(-6, 5); sctx.lineTo(-6 + stepA, 15);
+    sctx.moveTo(12, 5); sctx.lineTo(12 - stepA, 15);
+    sctx.stroke();
+
+    // Fluffy scalloped fleece (fuller when ready to shear)
+    sctx.fillStyle = woolly ? b.wool : b.shade;
+    var puffs = woolly
+      ? [[-12, -2, 8.5], [-4, -6, 9.5], [5, -5, 9], [11, -1, 7.5], [-8, 3, 8], [2, 3, 8.5]]
+      : [[-9, -1, 6.5], [0, -2, 7], [8, -1, 6]];
+    for (var pi = 0; pi < puffs.length; pi++) {
+      sctx.beginPath();
+      sctx.arc(puffs[pi][0], puffs[pi][1], puffs[pi][2], 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // Head & floppy ear
+    var hx = isGraze ? 22 : 19;
+    var hy = isGraze ? 8 : -5;
+    sctx.fillStyle = b.face;
+    sctx.beginPath();
+    sctx.ellipse(hx, hy, 6.2, 4.8, isGraze ? 0.5 : 0.15, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.beginPath();
+    sctx.ellipse(hx - 4, hy - 1, 3.8, 1.8, -0.5, 0, Math.PI * 2);
+    sctx.fill();
+    sctx.fillStyle = "#181512";
+    sctx.beginPath(); sctx.arc(hx + 2, hy - 1.2, 1.1, 0, Math.PI * 2); sctx.fill();
+
+    sheepSpriteCache[key] = c;
+    return c;
+  }
+
+  function getGoatSprite(breedId, role, pose) {
+    var key = breedId + "_" + role + "_" + pose;
+    if (goatSpriteCache[key]) return goatSpriteCache[key];
+    var b = DF.Data.GOAT_BREEDS[breedId] || DF.Data.GOAT_BREEDS.alpine;
+    var isKid = role === "kid";
+    var isGraze = pose === "graze";
+    var c = document.createElement("canvas");
+    c.width = 76; c.height = 64;
+    var sctx = c.getContext("2d");
+    sctx.translate(38, 40);
+    if (isKid) sctx.scale(0.68, 0.68);
+
+    var stepA = pose === "walk1" ? -3.5 : pose === "walk2" ? 3.5 : 0;
+    sctx.strokeStyle = b.shade;
+    sctx.lineWidth = 3.2;
+    sctx.lineCap = "round";
+    sctx.beginPath();
+    sctx.moveTo(-11, 3); sctx.lineTo(-11 - stepA, 15);
+    sctx.moveTo(10, 3); sctx.lineTo(10 + stepA, 15);
+    sctx.moveTo(-7, 4); sctx.lineTo(-7 + stepA, 15);
+    sctx.moveTo(13, 4); sctx.lineTo(13 - stepA, 15);
+    sctx.stroke();
+
+    // Upright goat tail
+    sctx.strokeStyle = b.coat;
+    sctx.lineWidth = 2.6;
+    sctx.beginPath(); sctx.moveTo(-15, -3); sctx.lineTo(-19, -9); sctx.stroke();
+
+    // Sleek body
+    sctx.fillStyle = b.coat;
+    sctx.beginPath(); sctx.ellipse(0, -1, 16, 8.8, 0, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = b.belly;
+    sctx.beginPath(); sctx.ellipse(0, 3, 12, 4, 0, 0, Math.PI); sctx.fill();
+
+    // Neck & head
+    var hx = isGraze ? 22 : 18;
+    var hy = isGraze ? 7 : -9;
+    sctx.fillStyle = b.coat;
+    sctx.beginPath();
+    sctx.moveTo(9, -6); sctx.lineTo(hx - 1, hy - 2); sctx.lineTo(hx - 4, hy + 5); sctx.lineTo(11, 3);
+    sctx.closePath(); sctx.fill();
+    sctx.beginPath(); sctx.ellipse(hx, hy, 6.2, 4.4, isGraze ? 0.5 : 0.15, 0, Math.PI * 2); sctx.fill();
+
+    // Swept-back horns & goatee
+    sctx.strokeStyle = b.horn;
+    sctx.lineWidth = 2;
+    sctx.beginPath();
+    sctx.moveTo(hx - 2, hy - 4); sctx.quadraticCurveTo(hx - 7, hy - 11, hx - 10, hy - 10);
+    sctx.stroke();
+    sctx.fillStyle = b.shade;
+    sctx.beginPath(); sctx.moveTo(hx + 2, hy + 4); sctx.lineTo(hx + 4, hy + 9); sctx.lineTo(hx - 1, hy + 5); sctx.closePath(); sctx.fill();
+
+    sctx.fillStyle = "#181512";
+    sctx.beginPath(); sctx.arc(hx + 2, hy - 1, 1.1, 0, Math.PI * 2); sctx.fill();
+
+    goatSpriteCache[key] = c;
+    return c;
+  }
+
+  // PHASE7C_HORSE_RABBITS
+  var horseSpriteCache = {};
+  var rabbitSpriteCache = {};
+
+  function getHorseSprite(pose, riding) {
+    var key = pose + "_" + (riding ? "r" : "f");
+    if (horseSpriteCache[key]) return horseSpriteCache[key];
+    var c = document.createElement("canvas");
+    c.width = 116; c.height = 92;
+    var sctx = c.getContext("2d");
+    sctx.translate(58, 56);
+
+    var stepA = pose === "walk1" ? -6 : pose === "walk2" ? 6 : 0;
+    // Flowing dark tail
+    sctx.strokeStyle = "#2b1c14";
+    sctx.lineWidth = 4.5;
+    sctx.lineCap = "round";
+    sctx.beginPath();
+    sctx.moveTo(-24, -6); sctx.quadraticCurveTo(-36, 2, -32, 16);
+    sctx.stroke();
+
+    // Muscular legs & hooves
+    var legs = [
+      { x: -18, dx: -stepA, col: "#6b381e" },
+      { x: 16, dx: stepA, col: "#6b381e" },
+      { x: -13, dx: stepA, col: "#8c4a27" },
+      { x: 20, dx: -stepA, col: "#8c4a27" }
+    ];
+    for (var i = 0; i < legs.length; i++) {
+      var lg = legs[i];
+      sctx.strokeStyle = lg.col;
+      sctx.lineWidth = 4.4;
+      sctx.beginPath(); sctx.moveTo(lg.x, 4); sctx.lineTo(lg.x + lg.dx, 24); sctx.stroke();
+      sctx.fillStyle = "#241d1a";
+      sctx.fillRect(lg.x + lg.dx - 2.5, 23, 5, 3.2);
+    }
+
+    // Barrel body
+    sctx.fillStyle = "#8c4a27";
+    sctx.beginPath(); sctx.ellipse(0, -4, 25, 13, 0, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = "#a35a33";
+    sctx.beginPath(); sctx.ellipse(0, -8, 18, 6, 0, 0, Math.PI * 2); sctx.fill();
+
+    // Arched neck & dark mane
+    sctx.fillStyle = "#8c4a27";
+    sctx.beginPath();
+    sctx.moveTo(14, -12); sctx.lineTo(28, -26); sctx.lineTo(34, -20); sctx.lineTo(22, 2);
+    sctx.closePath(); sctx.fill();
+    sctx.strokeStyle = "#2b1c14";
+    sctx.lineWidth = 3.5;
+    sctx.beginPath(); sctx.moveTo(15, -13); sctx.lineTo(27, -26); sctx.stroke();
+
+    // Head, ears & white blaze
+    sctx.fillStyle = "#8c4a27";
+    sctx.beginPath(); sctx.ellipse(34, -22, 9.5, 5.2, 0.45, 0, Math.PI * 2); sctx.fill();
+    sctx.beginPath(); sctx.moveTo(27, -27); sctx.lineTo(25, -34); sctx.lineTo(30, -28); sctx.fill();
+    sctx.fillStyle = "#f2ede1";
+    sctx.beginPath(); sctx.ellipse(39, -19, 3.2, 1.8, 0.45, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = "#181512";
+    sctx.beginPath(); sctx.arc(33, -24, 1.4, 0, Math.PI * 2); sctx.fill();
+
+    // Saddle & farmer silhouette when riding
+    if (riding) {
+      sctx.fillStyle = "#4a2c18";
+      sctx.fillRect(-7, -18, 16, 7);
+      sctx.fillStyle = "#4d7841";
+      sctx.beginPath(); sctx.ellipse(1, -26, 6, 9, 0.1, 0, Math.PI * 2); sctx.fill();
+      sctx.fillStyle = "#d9b382";
+      sctx.beginPath(); sctx.arc(2, -37, 4.5, 0, Math.PI * 2); sctx.fill();
+      sctx.fillStyle = "#c99b49";
+      sctx.beginPath(); sctx.ellipse(2, -40, 8, 2.5, 0, 0, Math.PI * 2); sctx.fill();
+    }
+
+    horseSpriteCache[key] = c;
+    return c;
+  }
+
+  function getRabbitSprite(breedId, role, hop) {
+    var key = breedId + "_" + role + "_" + (hop ? "h" : "s");
+    if (rabbitSpriteCache[key]) return rabbitSpriteCache[key];
+    var b = DF.Data.RABBIT_BREEDS[breedId] || DF.Data.RABBIT_BREEDS.dutch;
+    var c = document.createElement("canvas");
+    c.width = 40; c.height = 40;
+    var sctx = c.getContext("2d");
+    sctx.translate(20, 26);
+    if (role === "kit") sctx.scale(0.7, 0.7);
+
+    // Cotton tail
+    sctx.fillStyle = "#ffffff";
+    sctx.beginPath(); sctx.arc(-8, 1, 3.2, 0, Math.PI * 2); sctx.fill();
+    // Plump body
+    sctx.fillStyle = b.coat;
+    sctx.beginPath(); sctx.ellipse(0, 1, 8.2, 5.8, hop ? -0.25 : 0, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = b.patch;
+    sctx.beginPath(); sctx.ellipse(-2, 1, 5, 4.5, 0, 0, Math.PI * 2); sctx.fill();
+    // Head & long ears
+    sctx.fillStyle = b.coat;
+    sctx.beginPath(); sctx.arc(7, -3, 4.4, 0, Math.PI * 2); sctx.fill();
+    sctx.fillStyle = b.ear;
+    if (breedId === "lop") {
+      sctx.beginPath(); sctx.ellipse(5, 0, 2.2, 5.2, 0.2, 0, Math.PI * 2); sctx.fill();
+    } else {
+      sctx.beginPath(); sctx.ellipse(5.5, -10, 1.8, 5.5, -0.25, 0, Math.PI * 2); sctx.fill();
+      sctx.beginPath(); sctx.ellipse(8.2, -10, 1.8, 5.2, 0.1, 0, Math.PI * 2); sctx.fill();
+    }
+    sctx.fillStyle = "#181512";
+    sctx.beginPath(); sctx.arc(9, -3.6, 1, 0, Math.PI * 2); sctx.fill();
+
+    rabbitSpriteCache[key] = c;
+    return c;
+  }
+
   function drawAnimals(st, gfx) {
     var animals = st.animals;
     if (!animals || animals.length === 0) return;
@@ -788,6 +1212,136 @@
           ctx.beginPath();
           ctx.ellipse(a.x, a.y + 4, 34, 14, 0, 0, Math.PI * 2);
           ctx.stroke();
+        }
+        continue;
+      }
+      if (a.species === "duck") {
+        var dPose = a.inWater ? (a.aiState === "dabble" ? "dabble" : "swim") : "stand";
+        var dBob = 0;
+        if (!a.inWater && a.aiState === "move") {
+          dPose = Math.sin(a.animPhase) >= 0 ? "walk1" : "walk2";
+          dBob = Math.abs(Math.sin(a.animPhase)) * -1.4;
+        } else if (a.inWater) {
+          dBob = Math.sin(a.animPhase) * 1.1;
+          // Gentle pond wake ring
+          ctx.strokeStyle = "rgba(220, 244, 255, 0.42)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(a.x, a.y + 1, a.role === "duckling" ? 10 : 15, a.role === "duckling" ? 5 : 7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        } else if (gfx.shadows) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+          ctx.beginPath();
+          ctx.ellipse(a.x, a.y + 4, a.role === "duckling" ? 7 : 11, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        var duckSprite = getDuckSprite(a.breed, a.role, dPose);
+        ctx.save();
+        ctx.translate(a.x, a.y - 8 + dBob);
+        ctx.scale(a.facing, 1);
+        ctx.drawImage(duckSprite, -28, -34);
+        ctx.restore();
+        if (a.sick) {
+          ctx.fillStyle = "#5ba4d6";
+          ctx.beginPath(); ctx.arc(a.x, a.y - 24, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(a.x - 1, a.y - 27, 2, 6); ctx.fillRect(a.x - 3, a.y - 25, 6, 2);
+        }
+        if (st.selection && st.selection.type === "animal" && st.selection.id === a.id) {
+          ctx.strokeStyle = "#f2d16b";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.ellipse(a.x, a.y + 2, 18, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        continue;
+      }
+      if (a.species === "sheep" || a.species === "goat") {
+        var pPose = a.aiState === "graze" ? "graze" : "stand";
+        var pBob = 0;
+        if (a.aiState === "walk") {
+          pPose = Math.sin(a.animPhase) >= 0 ? "walk1" : "walk2";
+          pBob = Math.abs(Math.sin(a.animPhase)) * -1.4;
+        }
+        if (gfx.shadows) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
+          ctx.beginPath();
+          var isY = a.role === "lamb" || a.role === "kid";
+          ctx.ellipse(a.x, a.y + 4, isY ? 12 : 17, isY ? 5 : 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        var pSprite = a.species === "sheep"
+          ? getSheepSprite(a.breed, a.role, pPose, a.woolReady || a.role === "lamb")
+          : getGoatSprite(a.breed, a.role, pPose);
+        ctx.save();
+        ctx.translate(a.x, a.y - 12 + pBob);
+        ctx.scale(a.facing, 1);
+        ctx.drawImage(pSprite, -38, -40);
+        ctx.restore();
+
+        // Wool-ready or Goat-milk-ready badge
+        if (a.species === "sheep" && a.role === "sheep" && a.woolReady && !a.sick) {
+          ctx.fillStyle = "#f7f3e6";
+          ctx.strokeStyle = "#8a7a5c";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(a.x + 14, a.y - 28, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (a.species === "goat" && a.role === "goat" && a.milkReady && !a.sick) {
+          ctx.fillStyle = "#f7f3e6";
+          ctx.strokeStyle = "#6d7f59";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(a.x + 14, a.y - 28, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#4fa3c7";
+          ctx.beginPath(); ctx.arc(a.x + 14, a.y - 28, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        if (a.sick) {
+          ctx.fillStyle = "#5ba4d6";
+          ctx.beginPath(); ctx.arc(a.x, a.y - 34, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(a.x - 1, a.y - 37, 2, 6); ctx.fillRect(a.x - 3, a.y - 35, 6, 2);
+        }
+        if (st.selection && st.selection.type === "animal" && st.selection.id === a.id) {
+          ctx.strokeStyle = "#f2d16b";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.ellipse(a.x, a.y + 3, 24, 10, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        continue;
+      }
+      if (a.species === "horse") {
+        var hPose = a.aiState === "walk" ? (Math.sin(a.animPhase) >= 0 ? "walk1" : "walk2") : "stand";
+        var hBob = a.aiState === "walk" ? Math.abs(Math.sin(a.animPhase)) * -2.2 : 0;
+        var isRid = !!(st.stable && st.stable.riding);
+        if (gfx.shadows) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+          ctx.beginPath(); ctx.ellipse(a.x, a.y + 5, 28, 10, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        var hSprite = getHorseSprite(hPose, isRid);
+        ctx.save();
+        ctx.translate(a.x, a.y - 18 + hBob);
+        ctx.scale(a.facing, 1);
+        ctx.drawImage(hSprite, -58, -56);
+        ctx.restore();
+        if (st.selection && st.selection.type === "animal" && st.selection.id === a.id) {
+          ctx.strokeStyle = "#f2d16b";
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(a.x, a.y + 4, 34, 14, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        continue;
+      }
+      if (a.species === "rabbit") {
+        var isHop = a.aiState === "hop";
+        var rBob = isHop ? Math.abs(Math.sin(a.animPhase)) * -4.5 : 0;
+        if (gfx.shadows) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
+          ctx.beginPath(); ctx.ellipse(a.x, a.y + 3, 8, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        var rSprite = getRabbitSprite(a.breed, a.role, isHop);
+        ctx.save();
+        ctx.translate(a.x, a.y - 6 + rBob);
+        ctx.scale(a.facing, 1);
+        ctx.drawImage(rSprite, -20, -26);
+        ctx.restore();
+        if (st.selection && st.selection.type === "animal" && st.selection.id === a.id) {
+          ctx.strokeStyle = "#f2d16b";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(a.x, a.y + 2, 14, 7, 0, 0, Math.PI * 2); ctx.stroke();
         }
         continue;
       }
@@ -936,6 +1490,254 @@
       // Straw bedding patch near barn entrance
       ctx.fillStyle = barn.bedding > 55 ? "rgba(218, 190, 108, 0.55)" : "rgba(110, 84, 52, 0.55)";
       ctx.fillRect(420, 496, 118, 22);
+    }
+
+    // PHASE7A_DUCKS_POND: Duck Shelter & nest at Spring Pond
+    var pond = st.pond;
+    if (pond && pond.shelterBuilt) {
+      if (gfx.shadows) {
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.fillRect(1874, 272, 62, 44);
+      }
+      ctx.fillStyle = "#8a623c";
+      ctx.fillRect(1868, 268, 62, 42);
+      ctx.fillStyle = "#614125";
+      ctx.fillRect(1868, 268, 62, 18);
+      ctx.fillStyle = "#2b1d12";
+      ctx.fillRect(1891, 294, 16, 16);
+
+      // Duck feed bowl
+      ctx.fillStyle = "#6e553b";
+      ctx.fillRect(1938, 286, 28, 12);
+      var dFeedW = Math.round(24 * (pond.feed / 100));
+      if (dFeedW > 0) {
+        ctx.fillStyle = "#deb349";
+        ctx.fillRect(1940, 288, dFeedW, 8);
+      }
+
+      // Duck egg nest badge
+      if (pond.eggs > 0) {
+        ctx.fillStyle = "#c9e6df";
+        ctx.beginPath(); ctx.ellipse(1948, 274, 5, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e7c05b";
+        ctx.beginPath(); ctx.arc(1962, 268, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#1d2619";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(pond.eggs), 1962, 268);
+        ctx.textAlign = "left";
+      }
+    }
+
+    // PHASE7B_SHEEP_GOATS: Sheep & Goat Pen shelter & hay rack
+    var pen = st.sheepPen;
+    if (pen && pen.built) {
+      if (gfx.shadows) {
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.fillRect(286, 1252, 138, 66);
+      }
+      ctx.fillStyle = "#7d5836";
+      ctx.fillRect(280, 1246, 138, 64);
+      ctx.fillStyle = "#593d24";
+      ctx.fillRect(280, 1246, 138, 28);
+      // Pen hay rack
+      ctx.fillStyle = "#5c3f24";
+      ctx.fillRect(436, 1264, 48, 20);
+      var pHayW = Math.round(42 * (pen.hay / 100));
+      if (pHayW > 0) {
+        ctx.fillStyle = "#d9b452";
+        ctx.fillRect(439, 1267, pHayW, 14);
+      }
+    }
+
+    // PHASE7C_HORSE_RABBITS: Horse Stable & Market Cart
+    if (st.stable && st.stable.built) {
+      ctx.fillStyle = "#6e4628";
+      ctx.fillRect(1596, 1222, 146, 72);
+      ctx.fillStyle = "#4f311b";
+      ctx.fillRect(1596, 1222, 146, 30);
+      // Hay rack
+      ctx.fillStyle = "#5c3f24";
+      ctx.fillRect(1756, 1244, 44, 18);
+      var sHayW = Math.round(38 * (st.stable.hay / 100));
+      if (sHayW > 0) { ctx.fillStyle = "#d9b452"; ctx.fillRect(1759, 1247, sHayW, 12); }
+      // Wooden Market Cart
+      ctx.fillStyle = st.stable.cartHitched ? "#a6753f" : "#7d5836";
+      ctx.fillRect(1820, 1236, 72, 40);
+      ctx.strokeStyle = "#3b2716";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(1820, 1236, 72, 40);
+    }
+
+    // Rabbit Hutch shelter
+    if (st.hutch && st.hutch.built) {
+      ctx.fillStyle = "#8a623c";
+      ctx.fillRect(1874, 540, 110, 42);
+      ctx.fillStyle = "#614125";
+      ctx.fillRect(1874, 540, 110, 18);
+    }
+
+    // PHASE7D_BEES_HIVES: Wooden hives, honey badge & bees
+    var ap = st.apiary;
+    if (ap && ap.built && ap.hives > 0) {
+      var bCfg = DF.Data.BEE_CONFIG;
+      // Show pollination radius when apiary is selected
+      if (st.selection && st.selection.type === "zone" && st.selection.id === "apiary") {
+        ctx.save();
+        ctx.strokeStyle = "rgba(231, 192, 91, 0.55)";
+        ctx.fillStyle = "rgba(231, 192, 91, 0.08)";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(bCfg.centerX, bCfg.centerY, bCfg.pollinationRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      var hivePositions = [
+        [1392, 1244], [1442, 1244], [1492, 1244], [1442, 1292]
+      ];
+      var nowT = performance.now() * 0.004;
+      for (var hi = 0; hi < ap.hives && hi < hivePositions.length; hi++) {
+        var hx = hivePositions[hi][0];
+        var hy = hivePositions[hi][1];
+        if (gfx.shadows) {
+          ctx.fillStyle = "rgba(0,0,0,0.22)";
+          ctx.fillRect(hx + 3, hy + 4, 28, 24);
+        }
+        // Stacked wooden hive box
+        ctx.fillStyle = "#e6cfa3";
+        ctx.fillRect(hx, hy, 28, 24);
+        ctx.fillStyle = "#c9a66b";
+        ctx.fillRect(hx, hy + 12, 28, 2);
+        ctx.fillStyle = "#7a5330";
+        ctx.fillRect(hx - 2, hy - 3, 32, 6);
+        ctx.fillStyle = "#2b1d12";
+        ctx.fillRect(hx + 9, hy + 19, 10, 4);
+
+        // Animated buzzing bees in High mode, static minimal dots in Low mode
+        var beeCount = gfx.ambientMotion ? 3 : 1;
+        for (var bi = 0; bi < beeCount; bi++) {
+          var bx = hx + 14 + (gfx.ambientMotion ? Math.cos(nowT + hi * 2 + bi * 2.1) * 18 : (bi - 0.5) * 6);
+          var by = hy + 14 + (gfx.ambientMotion ? Math.sin(nowT * 1.4 + hi + bi * 1.7) * 12 : 10);
+          ctx.fillStyle = "#f2c94c";
+          ctx.fillRect(bx - 1.5, by - 1, 3, 2);
+          ctx.fillStyle = "#1d1a14";
+          ctx.fillRect(bx, by - 1, 1, 2);
+        }
+      }
+
+      // Golden honey badge when jars are ready
+      if (ap.honey > 0) {
+        ctx.fillStyle = "#e8a825";
+        ctx.beginPath(); ctx.arc(1534, 1230, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#1d2619";
+        ctx.font = "700 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(ap.honey), 1534, 1230);
+        ctx.textAlign = "left";
+      }
+    }
+
+    // PHASE8_HAY_CYCLE: Live Hay Meadow stages
+    var m = st.meadow;
+    if (m) {
+      var mx = 232, my = 752, mw = 476, mh = 400;
+      if (m.stage === "mowed" || m.stage === "turned" || m.stage === "dry") {
+        var rowCol = m.stage === "mowed" ? "#6c8c3a" : m.stage === "turned" ? "#b8a848" : "#deb954";
+        ctx.fillStyle = rowCol;
+        for (var ry = my + 16; ry < my + mh - 20; ry += 42) {
+          ctx.fillRect(mx + 14, ry, mw - 28, 16);
+        }
+        if (m.stage === "mowed" || m.stage === "turned") {
+          ctx.fillStyle = "rgba(20,26,18,0.75)";
+          ctx.fillRect(mx + 140, my + mh - 18, 196, 8);
+          ctx.fillStyle = "#e7c05b";
+          ctx.fillRect(mx + 141, my + mh - 17, Math.round(194 * (m.progress / 100)), 6);
+        }
+      } else if (m.stage === "baled") {
+        var balePts = [[310, 840], [540, 860], [340, 1020], [560, 1030]];
+        for (var bi = 0; bi < m.balesOnField && bi < balePts.length; bi++) {
+          var bx = balePts[bi][0], by = balePts[bi][1];
+          if (gfx.shadows) {
+            ctx.fillStyle = "rgba(0,0,0,0.22)";
+            ctx.beginPath(); ctx.ellipse(bx + 4, by + 16, 26, 10, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = "#d9b24c";
+          ctx.fillRect(bx - 24, by - 14, 48, 28);
+          ctx.fillStyle = "#c29838";
+          ctx.beginPath(); ctx.ellipse(bx + 24, by, 7, 14, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#7a5330";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(bx - 10, by - 14); ctx.lineTo(bx - 10, by + 14);
+          ctx.moveTo(bx + 8, by - 14); ctx.lineTo(bx + 8, by + 14);
+          ctx.stroke();
+        }
+      } else if (m.stage === "spoiled") {
+        ctx.fillStyle = "rgba(74, 56, 36, 0.72)";
+        for (var sy = my + 16; sy < my + mh - 20; sy += 42) {
+          ctx.fillRect(mx + 14, sy, mw - 28, 16);
+        }
+      } else if (m.stage === "growing") {
+        ctx.fillStyle = "rgba(20,26,18,0.7)";
+        ctx.fillRect(mx + 140, my + mh - 18, 196, 8);
+        ctx.fillStyle = "#8bb567";
+        ctx.fillRect(mx + 141, my + mh - 17, Math.round(194 * (m.progress / 100)), 6);
+      }
+    }
+
+    // Stacked Hay Bales beside Dairy Barn
+    var stacked = (st.inventory && st.inventory.hayBales) || 0;
+    if (stacked > 0) {
+      var drawN = Math.min(stacked, 6);
+      for (var sb = 0; sb < drawN; sb++) {
+        var sbx = 236 + (sb % 3) * 28;
+        var sby = 562 - Math.floor(sb / 3) * 16;
+        ctx.fillStyle = "#d9b24c";
+        ctx.fillRect(sbx, sby, 24, 14);
+        ctx.strokeStyle = "#7a5330";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(sbx, sby, 24, 14);
+      }
+    }
+
+    // PHASE9B_ORCHARDS_THREATS: Field Scarecrow
+    if (st.fieldProtections && st.fieldProtections.scarecrow) {
+      var scx = 834, scy = 740;
+      ctx.strokeStyle = "#6e4b2c";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(scx, scy + 22); ctx.lineTo(scx, scy - 16);
+      ctx.moveTo(scx - 16, scy - 4); ctx.lineTo(scx + 16, scy - 4);
+      ctx.stroke();
+      ctx.fillStyle = "#d4a84f";
+      ctx.beginPath(); ctx.arc(scx, scy - 16, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#7a5330";
+      ctx.beginPath(); ctx.ellipse(scx, scy - 21, 12, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Live Orchard Trees (Sapling -> Fruiting)
+    var oTrees = st.orchard ? st.orchard.trees : [];
+    for (var oi = 0; oi < oTrees.length; oi++) {
+      var tr = oTrees[oi];
+      if (!tr.cropId) continue;
+      var tSpec = DF.Data.CROPS[tr.cropId];
+      var r = tr.stage === 0 ? 11 : tr.stage === 1 ? 18 : 26;
+      ctx.fillStyle = "#5c3f24";
+      ctx.fillRect(tr.x - 3, tr.y - 6, 6, 14);
+      ctx.fillStyle = tr.stage === 0 ? "#7bb34d" : "#4a7832";
+      ctx.beginPath(); ctx.arc(tr.x, tr.y - 10, r, 0, Math.PI * 2); ctx.fill();
+      if (tr.stage >= 3 && tSpec) {
+        ctx.fillStyle = tSpec.ripeColor;
+        var fPts = [[-10, -14], [9, -16], [0, -4], [-8, -2], [11, -5]];
+        for (var fi = 0; fi < fPts.length; fi++) {
+          ctx.beginPath(); ctx.arc(tr.x + fPts[fi][0], tr.y + fPts[fi][1], 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
     }
 
     // Simple Sell Stall awning at Village Market Road

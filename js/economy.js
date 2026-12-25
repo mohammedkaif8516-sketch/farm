@@ -132,6 +132,111 @@
         DF.UI.refreshHUD();
       }
       return true;
+    },
+
+    // PHASE7A_DUCKS_POND
+    getCarriedDuckEggs: function () {
+      return DF.State.get().inventory.duckEggs || 0;
+    },
+
+    sellAllDuckEggs: function () {
+      var inv = DF.State.get().inventory;
+      var count = inv.duckEggs || 0;
+      if (count <= 0) {
+        return { count: 0, earned: 0 };
+      }
+      var earned = count * DF.Data.DUCK_CONFIG.duckEggPrice;
+      inv.duckEggs = 0;
+      this.addMoney(earned);
+      return { count: count, earned: earned };
+    },
+
+    // PHASE7B_SHEEP_GOATS
+    getCarriedWool: function () {
+      return DF.State.get().inventory.wool || 0;
+    },
+
+    getCarriedGoatMilk: function () {
+      return DF.State.get().inventory.goatMilk || 0;
+    },
+
+    sellAllWool: function () {
+      var inv = DF.State.get().inventory;
+      var count = inv.wool || 0;
+      if (count <= 0) return { count: 0, earned: 0 };
+      var earned = count * DF.Data.PEN_CONFIG.woolPrice;
+      inv.wool = 0;
+      this.addMoney(earned);
+      return { count: count, earned: earned };
+    },
+
+    sellAllGoatMilk: function () {
+      var inv = DF.State.get().inventory;
+      var count = inv.goatMilk || 0;
+      if (count <= 0) return { count: 0, earned: 0 };
+      var earned = count * DF.Data.PEN_CONFIG.goatMilkPrice;
+      inv.goatMilk = 0;
+      this.addMoney(earned);
+      return { count: count, earned: earned };
+    },
+
+    // PHASE7D_BEES_HIVES
+    getCarriedHoney: function () {
+      return DF.State.get().inventory.honey || 0;
+    },
+
+    sellAllHoney: function () {
+      var inv = DF.State.get().inventory;
+      var count = inv.honey || 0;
+      if (count <= 0) return { count: 0, earned: 0 };
+      var earned = count * DF.Data.BEE_CONFIG.honeyPrice;
+      inv.honey = 0;
+      this.addMoney(earned);
+      return { count: count, earned: earned };
+    },
+
+    // PHASE8_HAY_CYCLE
+    getCarriedHayBales: function () {
+      return DF.State.get().inventory.hayBales || 0;
+    },
+
+    sellAllHayBales: function () {
+      var inv = DF.State.get().inventory;
+      var count = inv.hayBales || 0;
+      if (count <= 0) return { count: 0, earned: 0 };
+      var earned = count * DF.Data.HAY_CONFIG.hayBalePrice;
+      inv.hayBales = 0;
+      this.addMoney(earned);
+      return { count: count, earned: earned };
+    },
+
+    // PHASE9A_FIELD_CROPS
+    getHarvestSummary: function () {
+      var harvest = DF.State.get().inventory.harvest || {};
+      var count = 0;
+      var value = 0;
+      var keys = Object.keys(harvest);
+      for (var i = 0; i < keys.length; i++) {
+        var qty = harvest[keys[i]] || 0;
+        if (qty <= 0) continue;
+        var parts = keys[i].split("_");
+        var grade = parts.pop();
+        var cropId = parts.join("_");
+        var spec = DF.Data.CROPS[cropId];
+        if (!spec) continue;
+        var mult = grade === "prize" ? 1.55 : grade === "choice" ? 1.25 : 1.0;
+        count += qty;
+        value += Math.round(spec.sellPrice * mult) * qty;
+      }
+      return { count: count, value: value };
+    },
+
+    sellAllHarvest: function () {
+      var sum = this.getHarvestSummary();
+      if (sum.count <= 0) return { count: 0, earned: 0 };
+      DF.State.get().inventory.harvest = {};
+      this.addMoney(sum.value);
+      return { count: sum.count, earned: sum.value };
     }
 
     // ANCHOR: economy_methods
