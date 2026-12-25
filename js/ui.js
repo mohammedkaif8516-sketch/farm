@@ -96,7 +96,9 @@
       if (els.pantry) {
         var st = DF.State.get();
         var eggTotal = DF.Economy.getTotalCarriedEggs();
-        els.pantry.textContent = "Eggs: " + eggTotal + " · Feed: " + st.inventory.poultryFeed;
+        // PHASE7_COW_CARE
+        var milkTotal = DF.Economy.getTotalCarriedMilk();
+        els.pantry.textContent = "Eggs: " + eggTotal + " · Milk: " + milkTotal + " · Feed: " + st.inventory.poultryFeed + "/" + st.inventory.cattleFeed;
       }
       // ANCHOR: ui_refresh_hud
     },
@@ -125,18 +127,34 @@
       // PHASE3_HEN_ART
       if (selection.type === "animal") {
         var a = selection.data;
-        var b = DF.Data.HEN_BREEDS[a.breed] || DF.Data.HEN_BREEDS.rhode_island;
-        // PHASE5_CHICKS_BREEDING
-        var roleLabel = a.role === "rooster" ? "Rooster" : a.role === "chick" ? "Chick" : "Hen";
-        els.inspectorTitle.textContent = a.name + " (" + roleLabel + ")";
-        els.inspectorSub.textContent = b.name + " · Age: " + a.ageDays + " days" + (a.sick ? " · Needs Care" : "");
-        var extra = a.role === "rooster"
-          ? "Watches over the flock and enables fertile eggs."
-          : a.role === "chick"
-            ? "Growing up (" + Math.min(100, Math.round(((a.growTimer || 0) / DF.Data.POULTRY_CONFIG.chickGrowSeconds) * 100)) + "%)."
-            : "Eggs: " + b.eggColor + " · Laying rate: " + Math.round(a.layingRate * 100) + "%.";
-        els.inspectorBody.textContent =
-          "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) + "% · Activity: " + a.aiState + ". " + extra;
+        if (a.species === "cow") {
+          // PHASE6_COW_ART
+          var cb = DF.Data.COW_BREEDS[a.breed] || DF.Data.COW_BREEDS.holstein;
+          var cRole = a.role === "calf" ? "Calf" : "Dairy Cow";
+          els.inspectorTitle.textContent = a.name + " (" + cRole + ")";
+          els.inspectorSub.textContent = cb.name + " · Age: " + a.ageDays + " days" + (a.sick ? " · Needs Care" : "");
+          var cowExtra = a.role === "calf"
+            ? " Growing (" + Math.min(100, Math.round(((a.growTimer || 0) / DF.Data.COW_CONFIG.calfGrowSeconds) * 100)) + "%)."
+            : a.milkReady
+              ? " Ready to milk (" + DF.Data.MILK_QUALITIES[DF.Animals.getMilkQualityForCow(a)].name + ")."
+              : " Grazing to produce milk.";
+          els.inspectorBody.textContent =
+            "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) +
+            "% · Trust: " + Math.round(a.trust || 0) + "%." + cowExtra;
+        } else {
+          var b = DF.Data.HEN_BREEDS[a.breed] || DF.Data.HEN_BREEDS.rhode_island;
+          // PHASE5_CHICKS_BREEDING
+          var roleLabel = a.role === "rooster" ? "Rooster" : a.role === "chick" ? "Chick" : "Hen";
+          els.inspectorTitle.textContent = a.name + " (" + roleLabel + ")";
+          els.inspectorSub.textContent = b.name + " · Age: " + a.ageDays + " days" + (a.sick ? " · Needs Care" : "");
+          var extra = a.role === "rooster"
+            ? "Watches over the flock and enables fertile eggs."
+            : a.role === "chick"
+              ? "Growing up (" + Math.min(100, Math.round(((a.growTimer || 0) / DF.Data.POULTRY_CONFIG.chickGrowSeconds) * 100)) + "%)."
+              : "Eggs: " + b.eggColor + " · Laying rate: " + Math.round(a.layingRate * 100) + "%.";
+          els.inspectorBody.textContent =
+            "Mood: " + Math.round(a.mood) + "% · Health: " + Math.round(a.health) + "% · Activity: " + a.aiState + ". " + extra;
+        }
       }
 
       // PHASE4_HEN_CARE_STALL
@@ -273,7 +291,7 @@
           DF.Animals.petAnimal(petTarget);
           DF.Audio.playClick(600);
           DF.UI.showInspector(DF.State.get().selection);
-          DF.UI.showToast(petTarget.name + " clucks happily! (+Mood)");
+          DF.UI.showToast(petTarget.species === "cow" ? petTarget.name + " moos contentedly! (+Mood)" : petTarget.name + " clucks happily! (+Mood)");
         }, false);
 
         var vetCost = DF.Data.POULTRY_CONFIG.vetTonicCost;
@@ -290,16 +308,130 @@
           }, DF.Economy.getMoney() < vetCost);
         }
 
-        var sellVal = petTarget.role === "chick" ? DF.Data.POULTRY_CONFIG.sellChickPrice : petTarget.role === "rooster" ? DF.Data.POULTRY_CONFIG.sellRoosterPrice : DF.Data.POULTRY_CONFIG.sellHenPrice;
-        addBtn("Sell (+" + sellVal + "c)", "", function () {
-          var res = DF.Animals.sellPoultry(petTarget.id);
+        if (petTarget.species === "poultry") {
+          var sellVal = petTarget.role === "chick" ? DF.Data.POULTRY_CONFIG.sellChickPrice : petTarget.role === "rooster" ? DF.Data.POULTRY_CONFIG.sellRoosterPrice : DF.Data.POULTRY_CONFIG.sellHenPrice;
+          addBtn("Sell (+" + sellVal + "c)", "", function () {
+            var res = DF.Animals.sellPoultry(petTarget.id);
+            if (res.ok) {
+              DF.Audio.playClick(520);
+              DF.UI.refreshHUD();
+              DF.UI.hideInspector();
+              DF.UI.showToast("Sold " + res.name + " for " + res.price + " Coins.");
+            }
+          }, false);
+        }
+      }
+
+      // PHASE7_COW_CARE
+      if (selection.type === "zone" && selection.id === "barn") {
+        var stB = DF.State.get();
+        var readyMilk = DF.Animals.getReadyMilkCount();
+        var herdN = DF.Animals.getCowCount();
+        els.inspectorBody.textContent =
+          "Hay: " + Math.round(stB.barn.hay) + "% · Bedding: " + Math.round(stB.barn.bedding) +
+          "% · Herd: " + herdN + "/" + DF.Data.COW_CONFIG.barnCapacity + " · Ready to milk: " + readyMilk + ".";
+
+        addBtn("Milk Ready (" + readyMilk + ")", "btn-gold", function () {
+          var got = DF.Animals.milkAllReadyCows();
+          DF.Audio.playClick(620);
+          DF.UI.refreshHUD();
+          DF.UI.showInspector(DF.State.get().selection);
+          DF.UI.showToast("Milked " + got + " cow" + (got === 1 ? "" : "s") + "!");
+        }, readyMilk === 0);
+
+        addBtn("Feed Herd (1 bale)", "btn-primary", function () {
+          if (DF.Animals.feedBarn()) {
+            DF.Audio.playClick(490);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Filled the barn hay rack!");
+          } else {
+            DF.UI.showToast("Out of cattle feed! Buy bales at the Village Market Road.");
+          }
+        }, stB.inventory.cattleFeed <= 0);
+
+        addBtn("Fresh Bedding", "", function () {
+          DF.Animals.refreshBedding();
+          DF.Audio.playClick(430);
+          DF.UI.showInspector(DF.State.get().selection);
+          DF.UI.showToast("Laid fresh golden straw bedding.");
+        }, false);
+
+        addBtn("Breed Calf", "", function () {
+          var res = DF.Animals.breedCalf();
           if (res.ok) {
-            DF.Audio.playClick(520);
+            DF.Audio.playClick(590);
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("A calf named " + res.calf.name + " was born!");
+          } else {
+            DF.UI.showToast(res.reason);
+          }
+        }, false);
+      } else if (selection.type === "animal" && selection.data.species === "cow") {
+        var cowTarget = selection.data;
+        if (cowTarget.role === "cow") {
+          addBtn(cowTarget.milkReady ? "Milk " + cowTarget.name : "Milked", "btn-gold", function () {
+            var q = DF.Animals.milkCow(cowTarget);
+            if (q) {
+              DF.Audio.playClick(640);
+              DF.UI.refreshHUD();
+              DF.UI.showInspector(DF.State.get().selection);
+              DF.UI.showToast("Collected " + DF.Data.MILK_QUALITIES[q].name + " from " + cowTarget.name + "!");
+            }
+          }, !cowTarget.milkReady || cowTarget.sick);
+        }
+
+        addBtn("Brush (+Trust)", "btn-primary", function () {
+          DF.Animals.brushCow(cowTarget);
+          DF.Audio.playClick(540);
+          DF.UI.showInspector(DF.State.get().selection);
+          DF.UI.showToast("Brushed " + cowTarget.name + "'s coat! (+Trust & Mood)");
+        }, false);
+
+        var cSell = cowTarget.role === "calf" ? DF.Data.COW_CONFIG.sellCalfPrice : DF.Data.COW_CONFIG.sellCowPrice;
+        addBtn("Sell (+" + cSell + "c)", "", function () {
+          var res = DF.Animals.sellCow(cowTarget.id);
+          if (res.ok) {
+            DF.Audio.playClick(510);
             DF.UI.refreshHUD();
             DF.UI.hideInspector();
             DF.UI.showToast("Sold " + res.name + " for " + res.price + " Coins.");
           }
         }, false);
+      } else if (selection.type === "zone" && selection.id === "market_gate") {
+        var milkCount = DF.Economy.getTotalCarriedMilk();
+        var milkVal = DF.Economy.getCarriedMilkValue();
+        var cowCfg = DF.Data.COW_CONFIG;
+        addBtn("Sell All Milk (" + milkCount + " · +" + milkVal + "c)", "btn-gold", function () {
+          var res = DF.Economy.sellAllMilk();
+          if (res.count > 0) {
+            DF.Audio.playClick(660);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Sold " + res.count + " milk for " + res.earned + " Coins!");
+          }
+        }, milkCount === 0);
+
+        addBtn("Buy Cattle Feed (" + cowCfg.cattleFeedBundleQty + " · " + cowCfg.cattleFeedBundleCost + "c)", "btn-primary", function () {
+          if (DF.Economy.buyCattleFeed()) {
+            DF.Audio.playClick(510);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Bought " + cowCfg.cattleFeedBundleQty + " bales of cattle feed.");
+          }
+        }, DF.Economy.getMoney() < cowCfg.cattleFeedBundleCost);
+
+        addBtn("Buy Brown Swiss Cow (" + cowCfg.buyCowPrice + "c)", "", function () {
+          var res = DF.Animals.buyCow("brown_swiss");
+          if (res.ok) {
+            DF.Audio.playClick(610);
+            DF.UI.refreshHUD();
+            DF.UI.showInspector(DF.State.get().selection);
+            DF.UI.showToast("Welcomed " + res.cow.name + " (Brown Swiss) to the pasture!");
+          } else {
+            DF.UI.showToast(res.reason);
+          }
+        }, DF.Economy.getMoney() < cowCfg.buyCowPrice);
       }
 
       // ANCHOR: ui_inspector_render

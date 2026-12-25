@@ -89,6 +89,49 @@
       var reward = DF.Data.STALL_PRICES.oddJobReward;
       this.addMoney(reward);
       return reward;
+    },
+
+    // PHASE7_COW_CARE
+    getTotalCarriedMilk: function () {
+      var m = DF.State.get().inventory.milk;
+      return (m.standard || 0) + (m.rich || 0) + (m.artisan || 0);
+    },
+
+    getCarriedMilkValue: function () {
+      var m = DF.State.get().inventory.milk;
+      var q = DF.Data.MILK_QUALITIES;
+      return (
+        (m.standard || 0) * q.standard.price +
+        (m.rich || 0) * q.rich.price +
+        (m.artisan || 0) * q.artisan.price
+      );
+    },
+
+    sellAllMilk: function () {
+      var count = this.getTotalCarriedMilk();
+      if (count <= 0) {
+        return { count: 0, earned: 0 };
+      }
+      var earned = this.getCarriedMilkValue();
+      var m = DF.State.get().inventory.milk;
+      m.standard = 0;
+      m.rich = 0;
+      m.artisan = 0;
+      this.addMoney(earned);
+      return { count: count, earned: earned };
+    },
+
+    buyCattleFeed: function () {
+      var cfg = DF.Data.COW_CONFIG;
+      if (!this.spendMoney(cfg.cattleFeedBundleCost)) {
+        return false;
+      }
+      DF.State.get().inventory.cattleFeed += cfg.cattleFeedBundleQty;
+      DF.State.markDirty();
+      if (DF.UI) {
+        DF.UI.refreshHUD();
+      }
+      return true;
     }
 
     // ANCHOR: economy_methods

@@ -578,17 +578,219 @@
     return c;
   }
 
+  // PHASE6_COW_ART
+  var cowSpriteCache = {};
+
+  function getCowSprite(breedId, role, pose) {
+    var key = breedId + "_" + role + "_" + pose;
+    if (cowSpriteCache[key]) {
+      return cowSpriteCache[key];
+    }
+    var b = DF.Data.COW_BREEDS[breedId] || DF.Data.COW_BREEDS.holstein;
+    var isCalf = role === "calf";
+    var isLying = pose === "lie";
+    var isGrazing = pose === "graze";
+    var c = document.createElement("canvas");
+    c.width = 112;
+    c.height = 84;
+    var sctx = c.getContext("2d");
+    sctx.translate(56, 52);
+    if (isCalf) {
+      sctx.scale(0.68, 0.68);
+    }
+
+    var bodyY = isLying ? 6 : -4;
+
+    // Tail with dark tuft
+    sctx.strokeStyle = b.shade;
+    sctx.lineWidth = 2.4;
+    sctx.beginPath();
+    sctx.moveTo(-24, bodyY - 4);
+    sctx.quadraticCurveTo(-32, bodyY + 6, -29, bodyY + 15);
+    sctx.stroke();
+    sctx.fillStyle = b.patch;
+    sctx.beginPath();
+    sctx.ellipse(-29, bodyY + 16, 2.6, 4.2, 0.2, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Legs & hooves
+    if (!isLying) {
+      var stepA = pose === "walk1" ? -4 : pose === "walk2" ? 4 : 0;
+      var stepB = -stepA;
+      var legs = [
+        { x: -17, dx: stepB, col: b.shade },
+        { x: 14, dx: stepA, col: b.shade },
+        { x: -12, dx: stepA, col: b.hide },
+        { x: 18, dx: stepB, col: b.hide }
+      ];
+      for (var li = 0; li < legs.length; li++) {
+        var lg = legs[li];
+        sctx.strokeStyle = lg.col;
+        sctx.lineWidth = 4.6;
+        sctx.lineCap = "round";
+        sctx.beginPath();
+        sctx.moveTo(lg.x, bodyY + 8);
+        sctx.lineTo(lg.x + lg.dx, 20);
+        sctx.stroke();
+        sctx.fillStyle = b.hoof;
+        sctx.fillRect(lg.x + lg.dx - 2.6, 19, 5.4, 3.2);
+      }
+      // Udder (adult cows)
+      if (!isCalf) {
+        sctx.fillStyle = "#e6b3b3";
+        sctx.beginPath();
+        sctx.ellipse(-6, bodyY + 13, 6.5, 4.5, 0, 0, Math.PI * 2);
+        sctx.fill();
+      }
+    } else {
+      // Folded resting legs
+      sctx.fillStyle = b.shade;
+      sctx.beginPath();
+      sctx.ellipse(-10, bodyY + 12, 11, 4.2, 0.1, 0, Math.PI * 2);
+      sctx.ellipse(14, bodyY + 12, 10, 4.2, -0.1, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // Main barrel body
+    sctx.fillStyle = b.hide;
+    sctx.beginPath();
+    sctx.ellipse(0, bodyY, 26, 14.5, 0, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Subtle belly shade
+    sctx.fillStyle = b.shade;
+    sctx.beginPath();
+    sctx.ellipse(0, bodyY + 8, 22, 6, 0, 0, Math.PI);
+    sctx.fill();
+
+    // Breed hide patches
+    sctx.fillStyle = b.patch;
+    if (breedId === "holstein") {
+      sctx.beginPath(); sctx.ellipse(-10, bodyY - 4, 9, 7, 0.25, 0, Math.PI * 2); sctx.fill();
+      sctx.beginPath(); sctx.ellipse(9, bodyY + 1, 8, 6.5, -0.2, 0, Math.PI * 2); sctx.fill();
+      sctx.beginPath(); sctx.ellipse(-19, bodyY + 3, 5, 4.5, 0.1, 0, Math.PI * 2); sctx.fill();
+    } else {
+      // Soft shoulder & hip shading for solid dairy breeds
+      sctx.beginPath(); sctx.ellipse(-14, bodyY - 2, 8, 6, 0.1, 0, Math.PI * 2); sctx.fill();
+      sctx.beginPath(); sctx.ellipse(12, bodyY - 3, 7, 5, -0.15, 0, Math.PI * 2); sctx.fill();
+    }
+
+    // Neck & head
+    var hx = isGrazing ? 33 : 29;
+    var hy = isGrazing ? 12 : bodyY - 9;
+    sctx.fillStyle = b.hide;
+    sctx.beginPath();
+    sctx.moveTo(16, bodyY - 9);
+    sctx.lineTo(hx - 2, hy - 4);
+    sctx.lineTo(hx - 4, hy + 6);
+    sctx.lineTo(18, bodyY + 5);
+    sctx.closePath();
+    sctx.fill();
+
+    // Small curved horns
+    sctx.strokeStyle = "#dfd7c3";
+    sctx.lineWidth = 2.2;
+    sctx.beginPath();
+    sctx.moveTo(hx - 3, hy - 6); sctx.quadraticCurveTo(hx - 7, hy - 12, hx - 2, hy - 13);
+    sctx.moveTo(hx + 1, hy - 6); sctx.quadraticCurveTo(hx + 5, hy - 12, hx + 1, hy - 13);
+    sctx.stroke();
+
+    // Ears
+    sctx.fillStyle = b.shade;
+    sctx.beginPath();
+    sctx.ellipse(hx - 6, hy - 3, 4.5, 2.2, -0.4, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Head oval
+    sctx.fillStyle = b.hide;
+    sctx.beginPath();
+    sctx.ellipse(hx, hy, 8.5, 6.8, isGrazing ? 0.55 : 0.2, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Muzzle
+    sctx.fillStyle = b.muzzle;
+    sctx.beginPath();
+    sctx.ellipse(hx + (isGrazing ? 4 : 6.5), hy + (isGrazing ? 5 : 2.5), 4.6, 3.8, 0.2, 0, Math.PI * 2);
+    sctx.fill();
+
+    // Eye
+    sctx.fillStyle = "#181512";
+    sctx.beginPath();
+    sctx.arc(hx + 2, hy - 1.8, 1.5, 0, Math.PI * 2);
+    sctx.fill();
+
+    cowSpriteCache[key] = c;
+    return c;
+  }
+
   function drawAnimals(st, gfx) {
     var animals = st.animals;
     if (!animals || animals.length === 0) return;
 
-    // Depth-sort by y so closer birds overlap naturally
+    // Depth-sort by y so closer animals overlap naturally
     var sorted = animals.slice().sort(function (a, b) {
       return a.y - b.y;
     });
 
     for (var i = 0; i < sorted.length; i++) {
       var a = sorted[i];
+      if (a.species === "cow") {
+        var cPose = "stand";
+        var cBob = 0;
+        if (a.aiState === "walk") {
+          cPose = Math.sin(a.animPhase) >= 0 ? "walk1" : "walk2";
+          cBob = Math.abs(Math.sin(a.animPhase)) * -1.4;
+        } else if (a.aiState === "graze") {
+          cPose = "graze";
+        } else if (a.aiState === "lie") {
+          cPose = "lie";
+        }
+        if (gfx.shadows) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
+          ctx.beginPath();
+          ctx.ellipse(a.x, a.y + 5, a.role === "calf" ? 18 : 26, a.role === "calf" ? 7 : 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        var cowSprite = getCowSprite(a.breed, a.role, cPose);
+        ctx.save();
+        ctx.translate(a.x, a.y - 16 + cBob);
+        ctx.scale(a.facing, 1);
+        ctx.drawImage(cowSprite, -56, -52);
+        ctx.restore();
+        // PHASE7_COW_CARE: Milk-ready badge
+        if (a.role === "cow" && a.milkReady && !a.sick) {
+          ctx.fillStyle = "#f7f3e6";
+          ctx.strokeStyle = "#6d7f59";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(a.x + 18, a.y - 34, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#4fa3c7";
+          ctx.beginPath();
+          ctx.moveTo(a.x + 18, a.y - 39);
+          ctx.quadraticCurveTo(a.x + 22, a.y - 33, a.x + 18, a.y - 30);
+          ctx.quadraticCurveTo(a.x + 14, a.y - 33, a.x + 18, a.y - 39);
+          ctx.fill();
+        }
+        if (a.sick) {
+          ctx.fillStyle = "#5ba4d6";
+          ctx.beginPath();
+          ctx.arc(a.x, a.y - 44, 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(a.x - 1, a.y - 47, 2, 6);
+          ctx.fillRect(a.x - 3, a.y - 45, 6, 2);
+        }
+        if (st.selection && st.selection.type === "animal" && st.selection.id === a.id) {
+          ctx.strokeStyle = "#f2d16b";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(a.x, a.y + 4, 34, 14, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        continue;
+      }
       if (a.species !== "poultry") continue;
 
       var pose = "stand";
@@ -719,6 +921,22 @@
         ctx.fillStyle = "#e7c05b";
         ctx.fillRect(1699, 339, Math.round(34 * pct), 3);
       }
+
+    // PHASE7_COW_CARE: Barn hay rack & bedding indicator
+    var barn = st.barn;
+    if (barn) {
+      // Hay rack beside barn door
+      ctx.fillStyle = "#5c3f24";
+      ctx.fillRect(584, 342, 46, 22);
+      var hayW = Math.round(40 * (barn.hay / 100));
+      if (hayW > 0) {
+        ctx.fillStyle = "#d9b452";
+        ctx.fillRect(587, 345, hayW, 16);
+      }
+      // Straw bedding patch near barn entrance
+      ctx.fillStyle = barn.bedding > 55 ? "rgba(218, 190, 108, 0.55)" : "rgba(110, 84, 52, 0.55)";
+      ctx.fillRect(420, 496, 118, 22);
+    }
 
     // Simple Sell Stall awning at Village Market Road
     if (gfx.shadows) {

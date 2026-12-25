@@ -266,6 +266,70 @@
       sellChickPrice: 22,
       vetTonicCost: 15,
       chickNames: ["Pip", "Sunny", "Maple", "Hazel", "Pippin", "Ginger", "Willow", "Daisy", "Rusty", "Pebble", "Nutmeg", "Fern"]
+    },
+
+    // PHASE6_COW_ART
+    COW_PASTURE: {
+      eastXMin: 598,
+      eastXMax: 786,
+      eastYMin: 394,
+      eastYMax: 572,
+      southXMin: 376,
+      southXMax: 786,
+      southYMin: 514,
+      southYMax: 572
+    },
+
+    COW_BREEDS: {
+      holstein: {
+        id: "holstein",
+        name: "Holstein Friesian",
+        hide: "#f0ede4",
+        patch: "#262524",
+        shade: "#d6d1c4",
+        muzzle: "#d99b9b",
+        hoof: "#2b2826",
+        milkYield: 1.0
+      },
+      jersey: {
+        id: "jersey",
+        name: "Jersey",
+        hide: "#c9965b",
+        patch: "#a6753f",
+        shade: "#a87842",
+        muzzle: "#4f3d33",
+        hoof: "#362b23",
+        milkYield: 0.85
+      },
+      brown_swiss: {
+        id: "brown_swiss",
+        name: "Brown Swiss",
+        hide: "#8f7d6e",
+        patch: "#736356",
+        shade: "#706052",
+        muzzle: "#c7bbb0",
+        hoof: "#332c27",
+        milkYield: 0.92
+      }
+    },
+
+    // PHASE7_COW_CARE
+    MILK_QUALITIES: {
+      standard: { id: "standard", name: "Standard Milk", price: 9 },
+      rich: { id: "rich", name: "Rich Milk", price: 13 },
+      artisan: { id: "artisan", name: "Artisan Milk", price: 18 }
+    },
+
+    COW_CONFIG: {
+      barnCapacity: 6,
+      milkIntervalSeconds: 22,
+      calfGrowSeconds: 45,
+      cattleFeedBundleCost: 22,
+      cattleFeedBundleQty: 5,
+      buyCowPrice: 120,
+      sellCowPrice: 80,
+      sellCalfPrice: 45,
+      calfNames: ["Cloverbell", "Mochi", "Bramble", "Honey", "Juniper", "Truffle", "Meadow", "Cinnamon"]
     }
 
     // ANCHOR: data_extra

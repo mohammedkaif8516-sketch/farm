@@ -96,6 +96,110 @@
     }
   }
 
+  // PHASE6_COW_ART
+  function randomPasturePoint() {
+    var p = DF.Data.COW_PASTURE;
+    if (Math.random() < 0.65) {
+      return {
+        x: p.eastXMin + Math.random() * (p.eastXMax - p.eastXMin),
+        y: p.eastYMin + Math.random() * (p.eastYMax - p.eastYMin)
+      };
+    }
+    return {
+      x: p.southXMin + Math.random() * (p.southXMax - p.southXMin),
+      y: p.southYMin + Math.random() * (p.southYMax - p.southYMin)
+    };
+  }
+
+  function createCow(id, name, breedId, role, ageDays, x, y) {
+    var breed = DF.Data.COW_BREEDS[breedId] || DF.Data.COW_BREEDS.holstein;
+    return {
+      id: id,
+      species: "cow",
+      role: role,
+      name: name,
+      breed: breed.id,
+      ageDays: ageDays,
+      mood: 84,
+      health: 100,
+      trust: 65,
+      sick: false,
+      // PHASE7_COW_CARE
+      milkReady: role === "cow",
+      milkCooldown: 0,
+      growTimer: 0,
+      x: x,
+      y: y,
+      targetX: x,
+      targetY: y,
+      facing: Math.random() < 0.5 ? -1 : 1,
+      aiState: "graze",
+      stateTimer: 2 + Math.random() * 3,
+      animPhase: Math.random() * Math.PI * 2,
+      speed: role === "calf" ? 24 : 18
+    };
+  }
+
+  function updateCow(cow, dt) {
+    cow.stateTimer -= dt;
+    if (cow.aiState === "walk") {
+      var dx = cow.targetX - cow.x;
+      var dy = cow.targetY - cow.y;
+      var dist = Math.hypot(dx, dy);
+      if (dist < 6 || cow.stateTimer <= 0) {
+        var nextRoll = Math.random();
+        cow.aiState = nextRoll < 0.55 ? "graze" : nextRoll < 0.8 ? "lie" : "idle";
+        cow.stateTimer = cow.aiState === "lie" ? 5 + Math.random() * 4 : 2.5 + Math.random() * 3;
+      } else {
+        var step = Math.min(dist, cow.speed * dt);
+        cow.x += (dx / dist) * step;
+        cow.y += (dy / dist) * step;
+        if (Math.abs(dx) > 1) {
+          cow.facing = dx >= 0 ? 1 : -1;
+        }
+        cow.animPhase += dt * 4.8;
+      }
+    } else if (cow.aiState === "graze") {
+      cow.animPhase += dt * 2.4;
+      if (cow.stateTimer <= 0) {
+        var r1 = Math.random();
+        if (r1 < 0.55) {
+          var pt = randomPasturePoint();
+          cow.targetX = pt.x;
+          cow.targetY = pt.y;
+          cow.aiState = "walk";
+          cow.stateTimer = 5 + Math.random() * 4;
+        } else if (r1 < 0.8) {
+          cow.aiState = "lie";
+          cow.stateTimer = 5.5 + Math.random() * 4;
+        } else {
+          cow.aiState = "idle";
+          cow.stateTimer = 2 + Math.random() * 2.5;
+        }
+      }
+    } else if (cow.aiState === "lie") {
+      cow.animPhase += dt * 1.1;
+      if (cow.stateTimer <= 0) {
+        cow.aiState = Math.random() < 0.6 ? "graze" : "idle";
+        cow.stateTimer = 2.5 + Math.random() * 2.5;
+      }
+    } else {
+      cow.animPhase += dt * 1.4;
+      if (cow.stateTimer <= 0) {
+        if (Math.random() < 0.65) {
+          var nextPt = randomPasturePoint();
+          cow.targetX = nextPt.x;
+          cow.targetY = nextPt.y;
+          cow.aiState = "walk";
+          cow.stateTimer = 5 + Math.random() * 4;
+        } else {
+          cow.aiState = "graze";
+          cow.stateTimer = 3 + Math.random() * 3;
+        }
+      }
+    }
+  }
+
   DF.Animals = {
     init: function () {
       var st = DF.State.get();
@@ -105,6 +209,9 @@
         createPoultry("hen_3", "Marigold", "orpington", "hen", 50, 1695, 424),
         createPoultry("rooster_1", "Barnaby", "rhode_island", "rooster", 65, 1665, 368)
       ];
+      // PHASE6_COW_ART
+      st.animals.push(createCow("cow_1", "Bessie", "holstein", "cow", 420, 648, 452));
+      st.animals.push(createCow("cow_2", "Buttercup", "jersey", "cow", 380, 728, 526));
       // ANCHOR: animals_init
     },
 
@@ -114,6 +221,8 @@
         var a = animals[i];
         if (a.species === "poultry") {
           updatePoultry(a, dt);
+        } else if (a.species === "cow") {
+          updateCow(a, dt);
         }
       }
       // PHASE4_HEN_CARE_STALL: Coop needs & egg laying
@@ -187,18 +296,66 @@
           }
         }
       }
+      // PHASE7_COW_CARE: Barn care, milking timers & calf growth
+      var barn = DF.State.get().barn;
+      if (barn) {
+        var cowCfg = DF.Data.COW_CONFIG;
+        var herdCount = this.getCowCount();
+        barn.hay = Math.max(0, barn.hay - dt * (0.16 + herdCount * 0.08));
+        barn.bedding = Math.max(0, barn.bedding - dt * (0.12 + herdCount * 0.05));
+
+        var barnAvg = (barn.hay + barn.bedding) * 0.5;
+        var barnPoor = barn.hay <= 1 || barn.bedding < 20;
+
+        for (var ci = 0; ci < animals.length; ci++) {
+          var cow = animals[ci];
+          if (cow.species !== "cow") continue;
+          var targetCowMood = Math.max(30, Math.min(100, barnAvg + 14));
+          cow.mood += (targetCowMood - cow.mood) * Math.min(1, dt * 0.06);
+
+          if (barnPoor) {
+            cow.health = Math.max(20, cow.health - dt * 0.55);
+            if (cow.health < 55) cow.sick = true;
+          } else if (!cow.sick && cow.health < 100) {
+            cow.health = Math.min(100, cow.health + dt * 0.4);
+          }
+
+          if (cow.role === "cow" && !cow.milkReady && barn.hay > 5 && !cow.sick) {
+            cow.milkCooldown = (cow.milkCooldown || 0) + dt;
+            if (cow.milkCooldown >= cowCfg.milkIntervalSeconds) {
+              cow.milkCooldown = 0;
+              cow.milkReady = true;
+              DF.State.markDirty();
+            }
+          } else if (cow.role === "calf") {
+            cow.growTimer = (cow.growTimer || 0) + dt;
+            if (cow.growTimer >= cowCfg.calfGrowSeconds) {
+              cow.role = "cow";
+              cow.ageDays = Math.max(cow.ageDays, 180);
+              cow.speed = 18;
+              cow.milkReady = true;
+              DF.State.markDirty();
+              if (DF.UI) {
+                DF.UI.showToast(cow.name + " grew into a healthy dairy cow!");
+              }
+            }
+          }
+        }
+      }
       // ANCHOR: animals_update
     },
 
     getAnimalAt: function (worldX, worldY) {
       var animals = DF.State.get().animals;
       var best = null;
-      var bestDist = 24;
+      var bestScore = Infinity;
       for (var i = 0; i < animals.length; i++) {
         var a = animals[i];
-        var d = Math.hypot(worldX - a.x, worldY - (a.y - 6));
-        if (d < bestDist) {
-          bestDist = d;
+        var radius = a.species === "cow" ? 36 : 24;
+        var yOff = a.species === "cow" ? 12 : 6;
+        var d = Math.hypot(worldX - a.x, worldY - (a.y - yOff));
+        if (d < radius && d < bestScore) {
+          bestScore = d;
           best = a;
         }
       }
@@ -433,6 +590,158 @@
         var a = st.animals[i];
         if (a.id === animalId) {
           var price = a.role === "chick" ? cfg.sellChickPrice : a.role === "rooster" ? cfg.sellRoosterPrice : cfg.sellHenPrice;
+          st.animals.splice(i, 1);
+          DF.Economy.addMoney(price);
+          DF.State.setSelection(null);
+          return { ok: true, name: a.name, price: price };
+        }
+      }
+      return { ok: false };
+    },
+
+    // PHASE7_COW_CARE
+    getCowCount: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (animals[i].species === "cow") n++;
+      }
+      return n;
+    },
+
+    getAdultCowCount: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (animals[i].species === "cow" && animals[i].role === "cow") n++;
+      }
+      return n;
+    },
+
+    getReadyMilkCount: function () {
+      var animals = DF.State.get().animals;
+      var n = 0;
+      for (var i = 0; i < animals.length; i++) {
+        if (animals[i].species === "cow" && animals[i].role === "cow" && animals[i].milkReady && !animals[i].sick) n++;
+      }
+      return n;
+    },
+
+    getMilkQualityForCow: function (cow) {
+      var score = (cow.health || 50) * 0.5 + (cow.trust || 50) * 0.5;
+      if (score >= 85) return "artisan";
+      if (score >= 65) return "rich";
+      return "standard";
+    },
+
+    feedBarn: function () {
+      var st = DF.State.get();
+      if (st.inventory.cattleFeed <= 0) return false;
+      st.inventory.cattleFeed -= 1;
+      st.barn.hay = 100;
+      for (var i = 0; i < st.animals.length; i++) {
+        if (st.animals[i].species === "cow") {
+          st.animals[i].mood = Math.min(100, st.animals[i].mood + 8);
+        }
+      }
+      DF.State.markDirty();
+      return true;
+    },
+
+    refreshBedding: function () {
+      var st = DF.State.get();
+      st.barn.bedding = 100;
+      for (var i = 0; i < st.animals.length; i++) {
+        if (st.animals[i].species === "cow") {
+          st.animals[i].mood = Math.min(100, st.animals[i].mood + 7);
+        }
+      }
+      DF.State.markDirty();
+      return true;
+    },
+
+    brushCow: function (cow) {
+      if (!cow || cow.species !== "cow") return;
+      cow.trust = Math.min(100, Math.round((cow.trust || 50) + 9));
+      cow.mood = Math.min(100, Math.round(cow.mood + 10));
+      DF.State.markDirty();
+    },
+
+    milkCow: function (cow) {
+      if (!cow || cow.species !== "cow" || cow.role !== "cow" || !cow.milkReady || cow.sick) {
+        return null;
+      }
+      var quality = this.getMilkQualityForCow(cow);
+      var milkInv = DF.State.get().inventory.milk;
+      milkInv[quality] = (milkInv[quality] || 0) + 1;
+      cow.milkReady = false;
+      cow.milkCooldown = 0;
+      cow.trust = Math.min(100, Math.round((cow.trust || 50) + 3));
+      DF.State.markDirty();
+      return quality;
+    },
+
+    milkAllReadyCows: function () {
+      var animals = DF.State.get().animals;
+      var count = 0;
+      for (var i = 0; i < animals.length; i++) {
+        var a = animals[i];
+        if (a.species === "cow" && a.role === "cow" && a.milkReady && !a.sick) {
+          if (this.milkCow(a)) count++;
+        }
+      }
+      return count;
+    },
+
+    breedCalf: function () {
+      var st = DF.State.get();
+      var cfg = DF.Data.COW_CONFIG;
+      if (this.getCowCount() >= cfg.barnCapacity) {
+        return { ok: false, reason: "Barn is at full capacity (" + cfg.barnCapacity + " cattle)." };
+      }
+      if (this.getAdultCowCount() < 2) {
+        return { ok: false, reason: "Need at least 2 adult cows to raise a calf." };
+      }
+      if (st.barn.hay < 30) {
+        return { ok: false, reason: "Stock the barn hay rack first." };
+      }
+      var breeds = ["holstein", "jersey", "brown_swiss"];
+      var breedId = breeds[Math.floor(Math.random() * breeds.length)];
+      var name = cfg.calfNames[Math.floor(Math.random() * cfg.calfNames.length)];
+      var pt = randomPasturePoint();
+      var id = "calf_" + Date.now() + "_" + Math.floor(Math.random() * 999);
+      var calf = createCow(id, name, breedId, "calf", 1, pt.x, pt.y);
+      st.animals.push(calf);
+      st.barn.hay = Math.max(0, st.barn.hay - 20);
+      DF.State.markDirty();
+      return { ok: true, calf: calf };
+    },
+
+    buyCow: function (breedId) {
+      var st = DF.State.get();
+      var cfg = DF.Data.COW_CONFIG;
+      if (this.getCowCount() >= cfg.barnCapacity) {
+        return { ok: false, reason: "Barn is full (" + cfg.barnCapacity + " cattle max)." };
+      }
+      if (!DF.Economy.spendMoney(cfg.buyCowPrice)) {
+        return { ok: false, reason: "Need " + cfg.buyCowPrice + " Coins." };
+      }
+      var name = cfg.calfNames[Math.floor(Math.random() * cfg.calfNames.length)];
+      var pt = randomPasturePoint();
+      var id = "cow_" + Date.now() + "_" + Math.floor(Math.random() * 999);
+      var cow = createCow(id, name, breedId || "brown_swiss", "cow", 240, pt.x, pt.y);
+      st.animals.push(cow);
+      DF.State.markDirty();
+      return { ok: true, cow: cow };
+    },
+
+    sellCow: function (animalId) {
+      var st = DF.State.get();
+      var cfg = DF.Data.COW_CONFIG;
+      for (var i = 0; i < st.animals.length; i++) {
+        var a = st.animals[i];
+        if (a.id === animalId) {
+          var price = a.role === "calf" ? cfg.sellCalfPrice : cfg.sellCowPrice;
           st.animals.splice(i, 1);
           DF.Economy.addMoney(price);
           DF.State.setSelection(null);

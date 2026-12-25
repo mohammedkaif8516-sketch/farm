@@ -67,9 +67,16 @@
         // PHASE5_CHICKS_BREEDING
         hatching: []
       },
+      // PHASE7_COW_CARE
+      barn: {
+        hay: 72,
+        bedding: 80
+      },
       inventory: {
         poultryFeed: 6,
-        eggs: { brown: 0, white: 0, cream: 0, blue: 0 }
+        cattleFeed: 5,
+        eggs: { brown: 0, white: 0, cream: 0, blue: 0 },
+        milk: { standard: 0, rich: 0, artisan: 0 }
       }
       // ANCHOR: state_fields
     };
