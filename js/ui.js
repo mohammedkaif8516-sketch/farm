@@ -293,11 +293,13 @@
           DF.UI.showTutorial((DF.State.get().tutorial.step || 0) - 1);
         });
       }
+      // IN_DEPTH_TUTORIAL_V2
       if (els.btnTutNext) {
         els.btnTutNext.addEventListener("click", function () {
           DF.Audio.playClick(560);
           var cur = DF.State.get().tutorial.step || 0;
-          if (cur >= 5) DF.UI.hideTutorial(true);
+          var last = DF.UI._tutorialSteps.length - 1;
+          if (cur >= last) DF.UI.hideTutorial(true);
           else DF.UI.showTutorial(cur + 1);
         });
       }
@@ -1997,35 +1999,81 @@
       if (els.saveModal) els.saveModal.classList.add("hidden");
     },
 
+    // IN_DEPTH_TUTORIAL_V2
     _tutorialSteps: [
       {
-        title: "1. Welcome to Dawnfield Farm",
-        body: "Drag to pan, scroll or pinch to zoom, and tap any building, animal, or plot to inspect it. Toggle GFX: High/Low anytime for smooth performance.",
+        title: "1. Welcome & Controls",
+        body: "Drag to pan, scroll or pinch to zoom, and tap any building, animal, or plot to inspect it. Press F (or Fullscreen) for distraction-free play, and toggle GFX: High/Low anytime.",
         x: 1160, y: 380
       },
       {
-        title: "2. Hen Coop & Fresh Eggs",
-        body: "Tap the Hen Coop to collect eggs, feed hens, refill water, clean straw, and hatch fluffy chicks (with Barnaby the rooster!).",
+        title: "2. Grandparents' Farmhouse",
+        body: "Your homestead hub. Tap it to Sleep to Next Morning (advancing days, seasons & weather), open the Dairy & Kitchen to craft Butter/Cheese/Baked Goods, or buy Farm Repairs & Upgrades.",
+        x: 1160, y: 380
+      },
+      {
+        title: "3. Hen Coop & Poultry",
+        body: "Tap the Coop to collect Eggs, refill feed & water, clean straw, and hatch chicks (needs Barnaby the rooster). Keep coop care high so hens stay healthy and lay steadily.",
         x: 1600, y: 420
       },
       {
-        title: "3. Dairy Barn & Livestock",
-        body: "Tap the Dairy Barn to milk cows, lay bedding, and breed calves. Brush cows to raise Trust for high-value Artisan Milk! Later, build the Duck Shelter, Sheep & Goat Pen, Stable, and Rabbit Hutch.",
+        title: "4. Dairy Barn & Cattle",
+        body: "Tap the Barn to milk cows, stock hay, lay fresh bedding, and breed calves. Tap individual cows to Brush them—higher Trust upgrades milk from Standard to Rich and Artisan!",
         x: 580, y: 455
       },
       {
-        title: "4. Drag-to-Work Crop Fields",
-        body: "Pick Plough, Sow, Water, Weed, Protect, or Harvest in the bottom toolbar and drag across multiple plots in one swipe. Watch for ★ in-season seeds!",
+        title: "5. Main Crop Fields",
+        body: "Use the bottom toolbar (Plough → Compost → Sow → Water → Weed → Protect → Harvest) and drag across plots. Watch for ★ in-season seeds, rotate crop families for +20% yield, and build a Scarecrow, Frost Cloths, Sprinklers & Tractor!",
         x: 1180, y: 940
       },
       {
-        title: "5. Hay Meadow & Beehives",
-        body: "Mow, turn, dry, bale, and stack meadow grass for free winter livestock feed. Build the Apiary south of the fields for golden Honey and +25% crop pollination!",
+        title: "6. Hay Meadow (Free Forage)",
+        body: "5-step cycle: Mow → Turn (dries faster) → wait until golden Dry (avoid Rain!) → Bale (4 bales) → Stack to Barn. Convert stacked Hay to free Cattle Feed, save it for Winter auto-forage, or sell surplus (+9c).",
         x: 470, y: 960
       },
       {
-        title: "6. Market, Kitchen & Restoration",
-        body: "Open Market to sell goods, fulfill bonus Village Orders, or do free Odd Jobs. Tap the Farmhouse to churn Butter/Cheese, bake, buy Upgrades, or Sleep to the next day.",
+        title: "7. Grain Silo & Root Cellar",
+        body: "Tap the Silo to mill Grain into Poultry Feed, pack Alfalfa into Cattle Feed, or collect free Compost. Tap the Root Cellar to turn 1 harvested crop into 3 fresh seeds and upgrade storage.",
+        x: 940, y: 560
+      },
+      {
+        title: "8. Apple & Pear Orchard",
+        body: "Holds 12 fruit trees (2 starter trees already growing). Plant Apple or Pear saplings, wait for them to fruit, and harvest in one tap. Nearby beehives boost orchard yields!",
+        x: 1840, y: 915
+      },
+      {
+        title: "9. Spring Pond & Ducks",
+        body: "Build the Duck Shelter at the pond to raise swimming ducks. Feed them poultry feed, collect high-value Duck Eggs, and hatch ducklings.",
+        x: 1960, y: 400
+      },
+      {
+        title: "10. Rabbit Hutch (Pets)",
+        body: "Build the cedar Hutch (75c) to raise gentle Dutch, Holland Lop, and Angora rabbits. Feed, clean, breed baby kits, and Adopt Out grown rabbits to village families (+35c).",
+        x: 1970, y: 600
+      },
+      {
+        title: "11. Sheep & Goat Pen",
+        body: "Build the Pen (110c) for Woolly the sheep and Nanny the goat. Shear thick Wool (+14c), milk Goats for Goat Milk (+12c or Artisan Goat Cheese), and breed lambs & kids.",
+        x: 490, y: 1350
+      },
+      {
+        title: "12. Beehives & Apiary",
+        body: "Build the Apiary (90c) and expand up to 4 hives. Harvest golden Honey (+16c) and enjoy a +25% to +40% pollination bonus on nearby crops & orchard trees (bees rest in Winter).",
+        x: 1455, y: 1285
+      },
+      {
+        title: "13. Horse Stable & Market Cart",
+        body: "Build the Stable (160c) to welcome Chestnut. Ride around the farm by tapping anywhere, or Hitch the Market Cart to earn a +15% bonus on all bulk market sales!",
+        x: 1750, y: 1330
+      },
+      {
+        title: "14. Scout the Farm Dog",
+        body: "Scout patrols your farmyard. Tap him to pet (+Mood) or click Patrol Fields to immediately chase away any birds pecking at your ripening crops.",
+        x: 1085, y: 535
+      },
+      {
+        title: "15. Market, Village & Fairs",
+        body: "Open Market to Sell All, complete +35% Village Orders, do free Odd Jobs, and check your Ledger. Open Village for neighbor requests, story chapters & Day 7 Seasonal Fairs!",
         x: 1200, y: 1380
       }
     ],
