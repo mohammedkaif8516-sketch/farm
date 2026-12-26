@@ -305,10 +305,14 @@
           else DF.UI.showTutorial(cur + 1);
         });
       }
+      // MOBILE_FOCUS_VISIBLE_V5: Prevent canvas touch handlers from swallowing Focus Here taps
       if (els.btnTutFocus) {
-        els.btnTutFocus.addEventListener("click", function () {
-          DF.Audio.playClick(540);
-          DF.UI.focusTutorialTarget();
+        els.btnTutFocus.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+        els.btnTutFocus.addEventListener("touchstart", function (e) { e.stopPropagation(); }, { passive: true });
+        els.btnTutFocus.addEventListener("click", function (e) {
+          e.stopPropagation();
+          DF.Audio.playClick(580);
+          DF.UI.focusTutorialTarget(undefined, true);
         });
       }
 
@@ -2213,8 +2217,19 @@
       }
     },
 
-    // FIX_MOBILE_TUTORIAL_FOCUS_V4
-    focusTutorialTarget: function (stepIdx) {
+    // MOBILE_FOCUS_VISIBLE_V5
+    getTutorialFocusPing: function () {
+      if (!this._focusPingUntil) return null;
+      var rem = this._focusPingUntil - performance.now();
+      if (rem <= 0) return null;
+      return {
+        progress: 1 - rem / 2200,
+        label: this._focusPingLabel || ""
+      };
+    },
+
+    focusTutorialTarget: function (stepIdx, userTriggered) {
+      var self = this;
       var st = DF.State.get();
       var idx = typeof stepIdx === "number"
         ? stepIdx
@@ -2224,22 +2239,59 @@
       if (st.stable && st.stable.riding) {
         st.stable.riding = false;
       }
-      var isMobile = window.innerWidth <= 680;
-      var yOffset = isMobile ? -70 : 0;
-      var cam = st.camera;
-      cam.targetX = s.x;
-      cam.targetY = s.y + yOffset;
-      cam.x = cam.targetX;
-      cam.y = cam.targetY;
-      cam.vx = 0;
-      cam.vy = 0;
       if (DF.Main) {
         DF.Main._toolDragging = false;
       }
-      if (DF.Renderer && DF.Renderer.setCamera) {
-        DF.Renderer.setCamera(cam.x, cam.y, cam.zoom);
+
+      var applyFocus = function () {
+        var cam = st.camera;
+        var canvas = document.getElementById("farm-canvas") || document.querySelector("canvas");
+        var vh = (canvas && canvas.clientHeight) || window.innerHeight || 700;
+        var isMobile = window.innerWidth <= 680;
+        var zoom = cam.zoom || 1;
+        if (isMobile) {
+          zoom = Math.max(0.58, Math.min(zoom, 0.78));
+          cam.zoom = zoom;
+          if (typeof cam.targetZoom === "number") cam.targetZoom = zoom;
+        }
+
+        // Center target inside the open viewport between #hud-top and bottom banner/toolbar
+        var yShiftWorld = 0;
+        if (isMobile) {
+          var hudTop = document.getElementById("hud-top");
+          var hudRect = hudTop ? hudTop.getBoundingClientRect() : null;
+          var tutRect = els.tutBanner && !els.tutBanner.classList.contains("hidden")
+            ? els.tutBanner.getBoundingClientRect()
+            : null;
+          var topSafe = (hudRect && hudRect.height > 0) ? (hudRect.bottom + 8) : 110;
+          var bottomSafe = (tutRect && tutRect.height > 0 && tutRect.top > vh * 0.42)
+            ? (tutRect.top - 8)
+            : (vh - 220);
+          var desiredScreenY = Math.max(vh * 0.28, Math.min(vh * 0.56, (topSafe + bottomSafe) * 0.5));
+          // Positive cam.y shift moves the target UP into the clear window above the bottom card
+          yShiftWorld = (vh * 0.5 - desiredScreenY) / zoom;
+        }
+
+        cam.targetX = s.x;
+        cam.targetY = s.y + yShiftWorld;
+        cam.x = cam.targetX;
+        cam.y = cam.targetY;
+        cam.vx = 0;
+        cam.vy = 0;
+        if (DF.Renderer && DF.Renderer.setCamera) {
+          DF.Renderer.setCamera(cam.x, cam.y, cam.zoom);
+        }
+        DF.State.markDirty();
+      };
+
+      this._focusPingUntil = performance.now() + 2200;
+      this._focusPingLabel = s.title;
+      applyFocus();
+      // Re-measure once after layout paint so newly opened mobile banner height is accurate
+      window.requestAnimationFrame(applyFocus);
+      if (userTriggered && this.showToast) {
+        this.showToast("Focused: " + s.title);
       }
-      DF.State.markDirty();
     },
 
     // PHASE19_JOURNAL_ACHIEVEMENTS

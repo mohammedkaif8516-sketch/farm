@@ -1876,29 +1876,84 @@
       ctx.fillRect(tx + 48, ty + 6, 5, 14);
     }
 
-    // INTERACTIVE_TUTORIAL_V3: On-canvas pulsing target beacon
+    // MOBILE_FOCUS_VISIBLE_V5: High-visibility focus beacon, ping ripple & zone label
     if (DF.UI && DF.UI.getActiveTutorialTarget) {
       var tutTarget = DF.UI.getActiveTutorialTarget();
       if (tutTarget) {
-        var tPulse = gfx.ambientMotion ? (0.5 + 0.5 * Math.sin(performance.now() * 0.006)) : 0.5;
-        var ringR = 34 + tPulse * 14;
+        var nowMs = performance.now();
+        var tPulse = gfx.ambientMotion ? (0.5 + 0.5 * Math.sin(nowMs * 0.0065)) : 0.5;
+        var ringR = 40 + tPulse * 16;
+        var ping = DF.UI.getTutorialFocusPing ? DF.UI.getTutorialFocusPing() : null;
         ctx.save();
-        ctx.strokeStyle = "rgba(242, 209, 107, " + (0.65 + tPulse * 0.35).toFixed(2) + ")";
-        ctx.fillStyle = "rgba(242, 209, 107, 0.14)";
+
+        // Expanding sonar focus ripple on Focus Here / step change
+        if (ping) {
+          var pR = 26 + ping.progress * 115;
+          var pAlpha = Math.max(0, 1 - ping.progress);
+          ctx.strokeStyle = "rgba(255, 232, 138, " + (pAlpha * 0.95).toFixed(2) + ")";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(tutTarget.x, tutTarget.y, pR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Outer dark halo + bright golden target ring (readable on light & dark terrain)
+        ctx.strokeStyle = "rgba(20, 26, 16, 0.72)";
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(tutTarget.x, tutTarget.y, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#f7dc7a";
+        ctx.fillStyle = "rgba(247, 220, 122, 0.18)";
         ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.arc(tutTarget.x, tutTarget.y, ringR, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-        // Bouncing pointer chevron above target
-        var arrowY = tutTarget.y - ringR - 14 - (gfx.ambientMotion ? tPulse * 8 : 0);
-        ctx.fillStyle = "#f2d16b";
+
+        // Center dot crosshair
+        ctx.fillStyle = "#fff4bd";
         ctx.beginPath();
-        ctx.moveTo(tutTarget.x, arrowY + 14);
+        ctx.arc(tutTarget.x, tutTarget.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bouncing pointer chevron above target
+        var arrowY = tutTarget.y - ringR - 18 - (gfx.ambientMotion ? tPulse * 10 : 0);
+        ctx.fillStyle = "#1a2216";
+        ctx.beginPath();
+        ctx.moveTo(tutTarget.x, arrowY + 19);
+        ctx.lineTo(tutTarget.x - 15, arrowY - 2);
+        ctx.lineTo(tutTarget.x + 15, arrowY - 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#f7dc7a";
+        ctx.beginPath();
+        ctx.moveTo(tutTarget.x, arrowY + 15);
         ctx.lineTo(tutTarget.x - 11, arrowY);
         ctx.lineTo(tutTarget.x + 11, arrowY);
         ctx.closePath();
         ctx.fill();
+
+        // Floating zone title pill above the arrow
+        var label = (ping && ping.label) || tutTarget.title || "Focus Target";
+        ctx.font = "bold 14px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        var tw = ctx.measureText(label).width;
+        var bw = tw + 22;
+        var bh = 26;
+        var bx = tutTarget.x - bw * 0.5;
+        var by = arrowY - bh - 6;
+        ctx.fillStyle = "rgba(22, 30, 19, 0.92)";
+        ctx.strokeStyle = "#f7dc7a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.rect(bx, by, bw, bh);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff5cc";
+        ctx.fillText(label, tutTarget.x, by + bh * 0.5);
         ctx.restore();
       }
     }

@@ -1,5 +1,5 @@
 // PWA_OFFLINE_SUPPORT — Dawnfield Farm Service Worker
-const CACHE_NAME = "dawnfield-farm-v2";
+const CACHE_NAME = "dawnfield-farm-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -15,6 +15,8 @@ const ASSETS = [
   "./js/animals.js",
   "./js/renderer.js",
   "./js/ui.js",
+  "./js/market.js",
+  "./js/visuals.js",
   "./js/main.js"
 ];
 

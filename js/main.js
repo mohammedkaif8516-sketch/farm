@@ -485,6 +485,10 @@
           // Ignore registration errors in restricted contexts
         });
       }
+      // MARKET_INTERACTIVE_OVERHAUL_V1
+      if (DF.Market && DF.Market.init) DF.Market.init();
+      // VISUAL_OVERHAUL_STORYBOOK_V1
+      if (DF.Visuals && DF.Visuals.init) DF.Visuals.init();
       // ANCHOR: main_init_done
     },
 
