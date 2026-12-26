@@ -1416,7 +1416,7 @@
 
         // Job 2: Stack Arthur's Firewood
         '<div class="mkt-job-card' + (done.wood ? ' done' : '') + '">' +
-          '<div class="mkt-job-head"><strong>🪵 Stack Arthur's Firewood</strong><span class="mkt-ord-reward">+12c</span></div>' +
+          '<div class="mkt-job-head"><strong>🪵 Stack Arthur Firewood</strong><span class="mkt-ord-reward">+12c</span></div>' +
           '<p class="mkt-job-sub">' + (done.wood ? 'Firewood neatly stacked by the shed!' : 'Tap all 4 scattered logs (' + woodStacked + '/4)') + '</p>' +
           '<div class="mkt-wood-stage">' +
             '<div class="mkt-wood-pile">' +
@@ -1543,7 +1543,7 @@
     var html =
       '<div class="mkt-ledger-book">' +
         '<div class="mkt-ledger-page left">' +
-          '<h4>Today's Accounts</h4>' +
+          '<h4>Today Accounts</h4>' +
           '<div class="mkt-bar-group">' +
             '<div class="mkt-bar-label"><span>Income</span><strong>+' + inc + 'c</strong></div>' +
             '<div class="mkt-ink-track"><div class="mkt-ink-bar inc" style="width:' + incPct + '%"></div></div>' +
